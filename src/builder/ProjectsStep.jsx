@@ -4,7 +4,7 @@ import Textarea from '../components/Textarea';
 import Label from '../components/Label';
 import Button from '../components/Button';
 import ErrorMessage from '../components/ErrorMessage';
-import { Plus, Trash2, ChevronDown, ChevronUp, ExternalLink, GitBranch } from 'lucide-react';
+import { Plus, Trash2, ChevronDown, ChevronUp, GitBranch } from 'lucide-react';
 
 const MAX_PROJECTS = 20;
 
