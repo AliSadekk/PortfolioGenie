@@ -1,292 +1,478 @@
 import { escapeHtml, safeUrl } from '../templates/escape.js';
 
+export const CV_TEMPLATES = [
+  {
+    id: 'classic',
+    name: 'Classic ATS',
+    description: 'Black text, crisp horizontal rules, universal ATS standard.',
+    accent: '#111827',
+  },
+  {
+    id: 'executive',
+    name: 'Executive Navy',
+    description: 'Dark navy headings & dividers with refined hierarchy.',
+    accent: '#1E3A5F',
+  },
+  {
+    id: 'modern',
+    name: 'Modern Minimal',
+    description: 'Clean charcoal typography with generous breathing room.',
+    accent: '#0F172A',
+  },
+];
+
+export const CV_FONTS = [
+  { id: 'calibri', label: 'Calibri', stack: 'Calibri, Arial, Helvetica, sans-serif' },
+  { id: 'arial', label: 'Arial', stack: 'Arial, Helvetica, sans-serif' },
+  { id: 'helvetica', label: 'Helvetica', stack: 'Helvetica, Arial, sans-serif' },
+  { id: 'times', label: 'Times New Roman', stack: '"Times New Roman", Times, serif' },
+];
+
+export const DEFAULT_SECTION_ORDER = [
+  'summary',
+  'experience',
+  'education',
+  'technicalSkills',
+  'softSkills',
+  'projects',
+  'certifications',
+  'courses',
+  'languages',
+];
+
+export const SECTION_META = {
+  summary: { label: 'Professional Summary', optional: true },
+  experience: { label: 'Work Experience', optional: true },
+  education: { label: 'Education', optional: true },
+  technicalSkills: { label: 'Technical Skills', optional: true },
+  softSkills: { label: 'Soft Skills', optional: true },
+  projects: { label: 'Projects', optional: true },
+  certifications: { label: 'Certifications', optional: true },
+  courses: { label: 'Courses and Training', optional: true },
+  languages: { label: 'Languages', optional: true },
+};
+
+export function splitBullets(text) {
+  if (Array.isArray(text)) {
+    return text.map((line) => String(line).trim()).filter(Boolean);
+  }
+  if (typeof text === 'string') {
+    return text
+      .split(/\r?\n/)
+      .map((line) => line.replace(/^[•\-*]\s*/, '').trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+export function normalizeCvData(data = {}) {
+  const profile = data.profile ?? {};
+  const technicalSkills = Array.isArray(data.technicalSkills)
+    ? data.technicalSkills
+    : Array.isArray(data.skills)
+      ? data.skills
+      : [];
+  const softSkills = Array.isArray(data.softSkills) ? data.softSkills : [];
+  const experience = Array.isArray(data.experience) ? data.experience : [];
+  const education = Array.isArray(data.education) ? data.education : [];
+  const projects = Array.isArray(data.projects) ? data.projects : [];
+  const certifications = Array.isArray(data.certifications) ? data.certifications : [];
+  const courses = Array.isArray(data.courses) ? data.courses : [];
+  const languages = Array.isArray(data.languages)
+    ? data.languages
+    : typeof data.additional?.languages === 'string' && data.additional.languages.trim()
+      ? data.additional.languages
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [];
+
+  const hiddenSections = Array.isArray(data.hiddenSections) ? data.hiddenSections : [];
+  const rawOrder = Array.isArray(data.sectionOrder) ? data.sectionOrder : DEFAULT_SECTION_ORDER;
+  const sectionOrder = [
+    ...rawOrder.filter((id) => DEFAULT_SECTION_ORDER.includes(id)),
+    ...DEFAULT_SECTION_ORDER.filter((id) => !rawOrder.includes(id)),
+  ];
+
+  return {
+    cvTemplate: data.cvTemplate || 'executive',
+    cvFont: data.cvFont || 'calibri',
+    profile: {
+      fullName: profile.fullName || '',
+      jobTitle: profile.jobTitle || '',
+      location: profile.location || '',
+      phone: profile.phone || '',
+      email: profile.email || '',
+      linkedin: profile.linkedin || '',
+      github: profile.github || '',
+      bio: profile.bio || '',
+    },
+    technicalSkills: technicalSkills.filter((s) => typeof s === 'string' && s.trim()),
+    softSkills: softSkills.filter((s) => typeof s === 'string' && s.trim()),
+    experience: experience.filter((e) => e && typeof e === 'object'),
+    education: education.filter((e) => e && typeof e === 'object'),
+    projects: projects.filter((p) => p && typeof p === 'object'),
+    certifications: certifications.filter((c) => c && typeof c === 'object'),
+    courses: courses.filter((c) => c && typeof c === 'object'),
+    languages: languages.filter((l) => typeof l === 'string' && l.trim()),
+    sectionOrder,
+    hiddenSections,
+  };
+}
+
 /**
  * generateCV(data) → HTML string
- * Builds a print-ready, single-file CV from the portfolio data.
- * Designed to be opened in a browser and printed / saved as PDF.
- * Owner: Person B
+ * Generates a strict single-column, ATS-compliant resume with centered header.
  */
-export function generateCV(data = {}) {
-  const profile = data.profile ?? {};
-  const skills = Array.isArray(data.skills) ? data.skills : [];
-  const projects = Array.isArray(data.projects) ? data.projects : [];
+export function generateCV(rawData = {}) {
+  const cv = normalizeCvData(rawData);
+  const { profile } = cv;
+  const hidden = new Set(cv.hiddenSections);
 
-  const fullName = escapeHtml(profile.fullName || 'Your Name');
-  const jobTitle = escapeHtml(profile.jobTitle || '');
-  const bio = escapeHtml(profile.bio || '');
-  const email = profile.email ? escapeHtml(profile.email) : '';
-  const github = safeUrl(profile.github || '');
+  const fontObj = CV_FONTS.find((f) => f.id === cv.cvFont) || CV_FONTS[0];
+  // The generated resume is intentionally monochrome for maximum ATS and print compatibility.
+  const headingColor = '#000000';
+
+  const fullName = escapeHtml((profile.fullName || 'YOUR NAME').toUpperCase());
+  const jobTitle = escapeHtml((profile.jobTitle || '').toUpperCase());
+  const location = profile.location ? escapeHtml(profile.location.trim()) : '';
+  const phone = profile.phone ? escapeHtml(profile.phone.trim()) : '';
+  const email = profile.email ? escapeHtml(profile.email.trim()) : '';
   const linkedin = safeUrl(profile.linkedin || '');
+  const github = safeUrl(profile.github || '');
 
-  /* ── Skills section ── */
-  const skillsHtml =
-    skills.length > 0
-      ? `
-  <section class="cv-section">
-    <h2>Technical Skills</h2>
-    <ul class="skills-list">
-      ${skills
-        .filter((s) => typeof s === 'string' && s.trim())
-        .map((s) => `<li>${escapeHtml(s)}</li>`)
-        .join('')}
-    </ul>
-  </section>`
-      : '';
-
-  /* ── Projects section ── */
-  const projectsHtml =
-    projects.length > 0
-      ? `
-  <section class="cv-section">
-    <h2>Projects</h2>
-    ${projects
-      .filter((p) => p && typeof p === 'object')
-      .map((p) => {
-        const name = escapeHtml(p.name || 'Untitled Project');
-        const desc = escapeHtml(p.description || '');
-        const techs = Array.isArray(p.techStack)
-          ? p.techStack.filter((t) => typeof t === 'string' && t.trim())
-          : [];
-        const repo = safeUrl(p.repoUrl || '');
-        const live = safeUrl(p.liveUrl || '');
-        const techBadges = techs.length
-          ? `<span class="tech-list">${techs.map((t) => escapeHtml(t)).join(' · ')}</span>`
-          : '';
-        const links = [
-          repo ? `<a href="${escapeHtml(repo)}" class="cv-link">GitHub ↗</a>` : '',
-          live ? `<a href="${escapeHtml(live)}" class="cv-link">Live Demo ↗</a>` : '',
-        ]
-          .filter(Boolean)
-          .join('  ');
-        return `
-        <div class="project-entry">
-          <div class="project-header">
-            <strong>${name}</strong>
-            ${links ? `<span class="project-links">${links}</span>` : ''}
-          </div>
-          ${techBadges}
-          ${desc ? `<p class="project-desc">${desc}</p>` : ''}
-        </div>`;
-      })
-      .join('')}
-  </section>`
-      : '';
-
-  /* ── Contact row ── */
-  const contactParts = [
-    email ? `<span>${email}</span>` : '',
-    github
-      ? `<a href="${escapeHtml(github)}" class="cv-link">${escapeHtml(github.replace('https://', ''))}</a>`
-      : '',
+  const contactItems = [
+    location,
+    phone,
+    email ? `<a href="mailto:${email}">${email}</a>` : '',
     linkedin
-      ? `<a href="${escapeHtml(linkedin)}" class="cv-link">${escapeHtml(linkedin.replace('https://', ''))}</a>`
+      ? `<a href="${escapeHtml(linkedin)}">${escapeHtml(linkedin.replace(/^https?:\/\/(www\.)?/, ''))}</a>`
+      : '',
+    github
+      ? `<a href="${escapeHtml(github)}">${escapeHtml(github.replace(/^https?:\/\/(www\.)?/, ''))}</a>`
       : '',
   ].filter(Boolean);
 
-  const contactHtml = contactParts.length
-    ? `<p class="contact-row">${contactParts.join('<span class="sep"> · </span>')}</p>`
-    : '';
+  const sectionRenderers = {
+    summary: () => {
+      if (!profile.bio.trim()) return '';
+      return `
+      <section class="cv-section">
+        <h2>PROFESSIONAL SUMMARY</h2>
+        <p class="body-text">${escapeHtml(profile.bio.trim())}</p>
+      </section>`;
+    },
+
+    experience: () => {
+      const valid = cv.experience.filter((e) => e.role?.trim() || e.company?.trim());
+      if (!valid.length) return '';
+      return `
+      <section class="cv-section">
+        <h2>WORK EXPERIENCE</h2>
+        ${valid
+          .map((item) => {
+            const titleParts = [item.role, item.company]
+              .filter((v) => typeof v === 'string' && v.trim())
+              .map((v) => escapeHtml(v.trim()));
+            const locationPart = item.location?.trim() ? ` — ${escapeHtml(item.location.trim())}` : '';
+            const period = item.period ? escapeHtml(item.period.trim()) : '';
+            const bullets = splitBullets(item.bullets);
+            return `
+            <div class="entry">
+              <div class="entry-header">
+                <span class="entry-title">${titleParts.join(' | ')}${locationPart}</span>
+                ${period ? `<span class="entry-date">${period}</span>` : ''}
+              </div>
+              ${
+                bullets.length
+                  ? `<ul class="bullet-list">${bullets
+                      .map((b) => `<li>${escapeHtml(b)}</li>`)
+                      .join('')}</ul>`
+                  : ''
+              }
+            </div>`;
+          })
+          .join('')}
+      </section>`;
+    },
+
+    education: () => {
+      const valid = cv.education.filter((e) => e.degree?.trim() || e.institution?.trim());
+      if (!valid.length) return '';
+      return `
+      <section class="cv-section">
+        <h2>EDUCATION</h2>
+        ${valid
+          .map((item) => {
+            const titleParts = [item.degree, item.institution]
+              .filter((v) => typeof v === 'string' && v.trim())
+              .map((v) => escapeHtml(v.trim()));
+            const period = item.period ? escapeHtml(item.period.trim()) : '';
+            const bullets = splitBullets(item.bullets);
+            return `
+            <div class="entry">
+              <div class="entry-header">
+                <span class="entry-title">${titleParts.join(' | ')}</span>
+                ${period ? `<span class="entry-date">${period}</span>` : ''}
+              </div>
+              ${
+                bullets.length
+                  ? `<ul class="bullet-list">${bullets
+                      .map((b) => `<li>${escapeHtml(b)}</li>`)
+                      .join('')}</ul>`
+                  : ''
+              }
+            </div>`;
+          })
+          .join('')}
+      </section>`;
+    },
+
+    technicalSkills: () => {
+      if (!cv.technicalSkills.length) return '';
+      return `
+      <section class="cv-section">
+        <h2>TECHNICAL SKILLS</h2>
+        <p class="body-text">${cv.technicalSkills.map((s) => escapeHtml(s.trim())).join(' • ')}</p>
+      </section>`;
+    },
+
+    softSkills: () => {
+      if (!cv.softSkills.length) return '';
+      return `
+      <section class="cv-section">
+        <h2>SOFT SKILLS</h2>
+        <p class="body-text">${cv.softSkills.map((s) => escapeHtml(s.trim())).join(' • ')}</p>
+      </section>`;
+    },
+
+    projects: () => {
+      const valid = cv.projects.filter((p) => p.name?.trim() || p.description?.trim());
+      if (!valid.length) return '';
+      return `
+      <section class="cv-section">
+        <h2>PROJECTS</h2>
+        ${valid
+          .map((p) => {
+            const name = escapeHtml(p.name || 'Untitled Project');
+            const techs = Array.isArray(p.techStack)
+              ? p.techStack
+                  .filter((t) => typeof t === 'string' && t.trim())
+                  .map((t) => escapeHtml(t.trim()))
+              : [];
+            const repo = safeUrl(p.repoUrl || '');
+            const live = safeUrl(p.liveUrl || '');
+            const links = [
+              repo ? `<a href="${escapeHtml(repo)}">GitHub</a>` : '',
+              live ? `<a href="${escapeHtml(live)}">Live</a>` : '',
+            ]
+              .filter(Boolean)
+              .join(' | ');
+            const bullets = splitBullets(p.description || '');
+            const heading = techs.length ? `${name} | ${techs.join(', ')}` : name;
+            return `
+            <div class="entry">
+              <div class="entry-header">
+                <span class="entry-title">${heading}</span>
+                ${links ? `<span class="entry-date">${links}</span>` : ''}
+              </div>
+              ${
+                bullets.length
+                  ? `<ul class="bullet-list">${bullets
+                      .map((b) => `<li>${escapeHtml(b)}</li>`)
+                      .join('')}</ul>`
+                  : ''
+              }
+            </div>`;
+          })
+          .join('')}
+      </section>`;
+    },
+
+    certifications: () => {
+      const valid = cv.certifications.filter((c) => c.name?.trim());
+      if (!valid.length) return '';
+      return `
+      <section class="cv-section">
+        <h2>CERTIFICATIONS</h2>
+        <ul class="bullet-list">
+          ${valid
+            .map((c) => {
+              const name = escapeHtml(c.name.trim());
+              const issuer = c.issuer?.trim() ? ` — ${escapeHtml(c.issuer.trim())}` : '';
+              const date = c.date?.trim() ? ` (${escapeHtml(c.date.trim())})` : '';
+              return `<li><strong>${name}</strong>${issuer}${date}</li>`;
+            })
+            .join('')}
+        </ul>
+      </section>`;
+    },
+
+    courses: () => {
+      const valid = cv.courses.filter((c) => c.name?.trim());
+      if (!valid.length) return '';
+      return `
+      <section class="cv-section">
+        <h2>COURSES AND TRAINING</h2>
+        <ul class="bullet-list">
+          ${valid
+            .map((c) => {
+              const name = escapeHtml(c.name.trim());
+              const provider = c.provider?.trim() ? ` — ${escapeHtml(c.provider.trim())}` : '';
+              const date = c.date?.trim() ? ` (${escapeHtml(c.date.trim())})` : '';
+              return `<li><strong>${name}</strong>${provider}${date}</li>`;
+            })
+            .join('')}
+        </ul>
+      </section>`;
+    },
+
+    languages: () => {
+      if (!cv.languages.length) return '';
+      return `
+      <section class="cv-section">
+        <h2>LANGUAGES</h2>
+        <p class="body-text">${cv.languages.map((l) => escapeHtml(l.trim())).join(' • ')}</p>
+      </section>`;
+    },
+  };
+
+  const sectionsHtml = cv.sectionOrder
+    .filter((id) => !hidden.has(id) && sectionRenderers[id])
+    .map((id) => sectionRenderers[id]())
+    .filter(Boolean)
+    .join('\n');
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${fullName} — CV</title>
+  <title>${fullName} - Resume</title>
   <style>
-    /* ── Reset ── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-    /* ── Typography & Colour ── */
-    :root {
-      --ink: #1B1B1B;
-      --muted: #5C574E;
-      --brand: #1F4D3A;
-      --border: #D6CFC2;
-      --paper: #FFFFFF;
-    }
-
     body {
-      font-family: 'Georgia', serif;
-      font-size: 11pt;
-      line-height: 1.55;
-      color: var(--ink);
-      background: var(--paper);
-      padding: 0;
-    }
-
-    /* ── Page layout ── */
-    .cv-page {
-      max-width: 760px;
+      background: #ffffff;
+      color: #000000;
+      font-family: ${fontObj.stack};
+      font-size: 10.5pt;
+      line-height: 1.45;
+      padding: 28px 36px;
+      max-width: 820px;
       margin: 0 auto;
-      padding: 48px 56px;
     }
 
-    /* ── Header ── */
-    .cv-header {
-      border-bottom: 2px solid var(--brand);
-      padding-bottom: 16px;
-      margin-bottom: 24px;
-    }
-
-    .cv-header h1 {
-      font-size: 26pt;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      color: var(--ink);
-      line-height: 1.1;
-    }
-
-    .cv-header .job-title {
-      font-size: 12pt;
-      color: var(--brand);
-      font-weight: 600;
-      margin-top: 4px;
-      font-family: Arial, sans-serif;
-    }
-
-    .contact-row {
-      margin-top: 10px;
-      font-size: 9.5pt;
-      color: var(--muted);
-      font-family: Arial, sans-serif;
-    }
-
-    .sep { color: var(--border); }
-
-    .cv-link {
-      color: var(--brand);
+    a {
+      color: #000000;
       text-decoration: none;
     }
 
-    /* ── Bio ── */
-    .cv-bio {
-      font-size: 10.5pt;
-      color: var(--muted);
-      margin-bottom: 24px;
-      max-width: 620px;
+    .cv-header {
+      text-align: center;
+      margin-bottom: 14px;
     }
 
-    /* ── Sections ── */
-    .cv-section {
-      margin-bottom: 24px;
-    }
-
-    .cv-section h2 {
-      font-size: 10pt;
-      font-family: Arial, sans-serif;
+    .cv-header h1 {
+      font-size: 22pt;
       font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--brand);
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 4px;
-      margin-bottom: 12px;
+      letter-spacing: 0.04em;
+      color: ${headingColor};
+      line-height: 1.15;
     }
 
-    /* ── Skills ── */
-    .skills-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px 10px;
-      list-style: none;
-      font-family: Arial, sans-serif;
-      font-size: 10pt;
-    }
-
-    .skills-list li {
-      background: #F4F4F0;
-      border: 1px solid var(--border);
-      padding: 2px 8px;
-      border-radius: 2px;
-    }
-
-    /* ── Projects ── */
-    .project-entry {
-      margin-bottom: 16px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid #EEE;
-    }
-
-    .project-entry:last-child {
-      border-bottom: none;
-      padding-bottom: 0;
-    }
-
-    .project-header {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-
-    .project-header strong {
-      font-size: 11pt;
-    }
-
-    .project-links {
-      font-size: 9pt;
-      font-family: Arial, sans-serif;
-      color: var(--muted);
-    }
-
-    .project-links .cv-link {
-      margin-left: 8px;
-    }
-
-    .tech-list {
-      display: block;
-      font-size: 9pt;
-      font-family: Arial, sans-serif;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .project-desc {
-      font-size: 10.5pt;
-      color: var(--muted);
+    .cv-header .job-title {
+      font-size: 11.5pt;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: #000000;
       margin-top: 4px;
     }
 
-    /* ── Footer ── */
-    .cv-footer {
-      margin-top: 36px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-      font-size: 8.5pt;
-      color: var(--border);
-      font-family: Arial, sans-serif;
-      text-align: right;
+    .contact-line {
+      font-size: 9.5pt;
+      color: #000000;
+      margin-top: 5px;
     }
 
-    /* ── Print ── */
+    .cv-section {
+      margin-top: 13px;
+    }
+
+    .cv-section h2 {
+      font-size: 12pt;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: ${headingColor};
+      border-bottom: 1px solid ${headingColor};
+      padding-bottom: 3px;
+      margin-bottom: 7px;
+    }
+
+    .body-text {
+      font-size: 10.5pt;
+      color: #000000;
+    }
+
+    .entry {
+      margin-bottom: 10px;
+    }
+
+    .entry:last-child {
+      margin-bottom: 0;
+    }
+
+    .entry-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 3px;
+    }
+
+    .entry-title {
+      font-weight: 700;
+      font-size: 10.5pt;
+      color: #000000;
+    }
+
+    .entry-date {
+      font-weight: 600;
+      font-size: 10pt;
+      color: #000000;
+      white-space: nowrap;
+    }
+
+    .bullet-list {
+      list-style-type: disc;
+      padding-left: 18px;
+      font-size: 10.5pt;
+      color: #000000;
+    }
+
+    .bullet-list li {
+      margin-bottom: 2px;
+    }
+
     @media print {
-      body { background: white; }
-      .cv-page { padding: 0; }
-      .cv-link { color: var(--brand) !important; }
-      a[href]::after { content: ''; } /* suppress URL print in older browsers */
+      body {
+        padding: 0;
+        max-width: none;
+      }
+      @page {
+        margin: 14mm 16mm;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="cv-page">
-    <header class="cv-header">
-      <h1>${fullName}</h1>
-      ${jobTitle ? `<p class="job-title">${jobTitle}</p>` : ''}
-      ${contactHtml}
-    </header>
+  <header class="cv-header">
+    <h1>${fullName}</h1>
+    ${jobTitle ? `<p class="job-title">${jobTitle}</p>` : ''}
+    ${contactItems.length ? `<p class="contact-line">${contactItems.join(' | ')}</p>` : ''}
+  </header>
 
-    ${bio ? `<p class="cv-bio">${bio}</p>` : ''}
-
-    ${skillsHtml}
-
-    ${projectsHtml}
-
-    <footer class="cv-footer">
-      Generated by PortfolioGenie · ${new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
-    </footer>
-  </div>
+  ${sectionsHtml}
 </body>
 </html>`;
 }

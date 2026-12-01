@@ -61,6 +61,8 @@ export default function useBuilder(id) {
     };
   }, [id]);
 
+  const performSaveRef = useRef(null);
+
   const performSave = useCallback((targetData, targetTitle, targetTemplate, seq, attempt = 1) => {
     setStatus('saving');
     updatePortfolio(id, {
@@ -77,11 +79,11 @@ export default function useBuilder(id) {
         if (seq !== seqRef.current) return;
         if (attempt === 1) {
           retryTimeoutRef.current = setTimeout(() => {
-            performSave(targetData, targetTitle, targetTemplate, seq, 2);
+            performSaveRef.current?.(targetData, targetTitle, targetTemplate, seq, 2);
           }, 2000);
         } else if (attempt === 2) {
           retryTimeoutRef.current = setTimeout(() => {
-            performSave(targetData, targetTitle, targetTemplate, seq, 3);
+            performSaveRef.current?.(targetData, targetTitle, targetTemplate, seq, 3);
           }, 4000);
         } else {
           console.error('Autosave failed:', err);
@@ -89,6 +91,10 @@ export default function useBuilder(id) {
         }
       });
   }, [id]);
+
+  useEffect(() => {
+    performSaveRef.current = performSave;
+  }, [performSave]);
 
   const scheduleSave = useCallback((newData, newTitle, newTemplate) => {
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);

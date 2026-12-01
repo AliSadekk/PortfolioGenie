@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   listPortfolios,
   createPortfolio,
   deletePortfolio,
   clonePortfolio,
 } from '../lib/portfolios';
+import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import Spinner from '../components/Spinner';
 import ErrorMessage from '../components/ErrorMessage';
 import DeleteDialog from '../builder/DeleteDialog';
-import { Plus, Copy, Trash2, FileText } from 'lucide-react';
+import { Plus, Copy, Trash2, FileText, ArrowUpRight, FolderKanban } from 'lucide-react';
 
 /**
- * Dashboard — Person B
- * Lists all portfolios belonging to the signed-in user.
+ * Dashboard — My Portfolios
+ * Lists all portfolios belonging to the user.
  * Actions: New · Open · Clone · Delete
  */
 export default function Dashboard() {
@@ -31,7 +32,6 @@ export default function Dashboard() {
   /* ── Load list on mount ── */
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     listPortfolios()
       .then((rows) => { if (!cancelled) setPortfolios(rows); })
       .catch((err) => { if (!cancelled) setError(err.message); })
@@ -78,91 +78,126 @@ export default function Dashboard() {
 
   /* ── Render ── */
   return (
-    <div className="min-h-screen bg-paper">
-      {/* Header */}
-      <header className="border-b border-line bg-paper sticky top-0 z-10">
-        <div className="max-w-[1000px] mx-auto px-4 py-4 flex items-center justify-between gap-4">
-          <p className="font-serif font-bold text-brand tracking-widest text-sm uppercase">
-            PortfolioGenie
-          </p>
-          <Button
-            variant="primary"
-            onClick={handleNew}
-            disabled={creating}
-          >
-            <Plus className="h-4 w-4" />
-            {creating ? 'Creating…' : 'New portfolio'}
-          </Button>
+    <div className="min-h-screen flex flex-col bg-paper text-ink">
+      <Navbar />
+
+      <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-10">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-8 border-b border-line">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-brand mb-1">
+              <FolderKanban className="h-3.5 w-3.5" aria-hidden="true" />
+              Workspace
+            </div>
+            <h1 className="text-3xl font-serif font-bold text-ink">My Portfolios</h1>
+            <p className="text-sm text-muted mt-1">
+              Click any portfolio to edit it, duplicate it, or export a CV.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <Link
+              to="/cv"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-mono font-medium rounded-[4px] border border-line text-ink bg-white/60 hover:bg-white transition-colors"
+            >
+              <FileText className="h-4 w-4 text-brand" aria-hidden="true" />
+              CV Maker
+            </Link>
+            <Button
+              variant="primary"
+              onClick={handleNew}
+              disabled={creating}
+              className="rounded-[4px]"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {creating ? 'Creating…' : 'New portfolio'}
+            </Button>
+          </div>
         </div>
-      </header>
 
-      <main className="max-w-[1000px] mx-auto px-4 py-10">
-        <h1 className="text-3xl font-serif font-bold mb-2">My Portfolios</h1>
-        <p className="text-sm text-muted mb-8">
-          Click a portfolio to edit it, or create a new one.
-        </p>
-
-        {error && <ErrorMessage className="mb-4">{error}</ErrorMessage>}
+        {error && <ErrorMessage className="mb-6">{error}</ErrorMessage>}
 
         {loading && (
-          <div className="flex justify-center py-16">
+          <div className="flex justify-center py-20">
             <Spinner size={32} />
           </div>
         )}
 
         {!loading && portfolios.length === 0 && (
-          <div className="border border-dashed border-line rounded-[2px] p-12 text-center">
-            <FileText className="h-10 w-10 text-muted mx-auto mb-3" />
-            <p className="text-muted text-sm mb-4">
-              You have no portfolios yet. Create your first one!
+          <div className="border border-dashed border-line rounded-[6px] bg-white/40 p-14 text-center max-w-xl mx-auto mt-6">
+            <div className="h-12 w-12 rounded-full bg-brand/10 text-brand flex items-center justify-center mx-auto mb-4">
+              <FileText className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <h2 className="font-serif font-semibold text-lg text-ink mb-1">
+              No portfolios yet
+            </h2>
+            <p className="text-muted text-sm mb-6">
+              Create your first portfolio or jump straight into the CV Maker.
             </p>
-            <Button variant="primary" onClick={handleNew} disabled={creating}>
-              <Plus className="h-4 w-4" />
-              New portfolio
-            </Button>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Button variant="primary" onClick={handleNew} disabled={creating} className="rounded-[4px]">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                New portfolio
+              </Button>
+              <Link
+                to="/cv"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-mono font-medium rounded-[4px] border border-line bg-paper text-ink hover:bg-line/35 transition-colors"
+              >
+                <FileText className="h-4 w-4 text-brand" aria-hidden="true" />
+                Make a CV
+              </Link>
+            </div>
           </div>
         )}
 
         {!loading && portfolios.length > 0 && (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {portfolios.map((p) => (
               <li
                 key={p.id}
-                className="border border-line rounded-[2px] bg-paper hover:border-brand/40 transition-colors"
+                className="group border border-line rounded-[6px] bg-white/60 hover:bg-white hover:border-brand/50 shadow-2xs transition-all flex flex-col justify-between"
               >
                 <button
                   type="button"
                   onClick={() => navigate(`/builder/${p.id}`)}
-                  className="w-full text-left p-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-[2px]"
+                  className="w-full text-left p-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-t-[6px]"
                 >
-                  <p className="font-serif font-semibold text-base truncate">
-                    {p.title || 'Untitled'}
-                  </p>
-                  <p className="text-xs text-muted font-mono mt-1">
-                    {new Date(p.updated_at).toLocaleDateString('en-GB', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
-                  </p>
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-serif font-semibold text-lg text-ink truncate group-hover:text-brand transition-colors">
+                      {p.title || 'Untitled'}
+                    </p>
+                    <ArrowUpRight className="h-4 w-4 text-muted group-hover:text-brand shrink-0 mt-1 transition-colors" aria-hidden="true" />
+                  </div>
+                  <div className="flex items-center gap-2 mt-2">
+                    <span className="inline-block px-2 py-0.5 text-[11px] font-mono uppercase tracking-wider rounded-[3px] bg-brand/10 text-brand">
+                      {p.template || 'template1'}
+                    </span>
+                    <span className="text-xs text-muted font-mono">
+                      {new Date(p.updated_at).toLocaleDateString('en-GB', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </span>
+                  </div>
                 </button>
-                <div className="flex items-center gap-1 px-5 pb-4 pt-0">
+                <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-line/70 bg-paper/40 rounded-b-[6px]">
                   <Button
                     variant="secondary"
-                    className="text-xs px-2 py-1 h-7"
+                    className="text-xs px-2.5 py-1 h-7 rounded-[4px]"
                     onClick={() => handleClone(p.id)}
                     title="Duplicate portfolio"
                   >
-                    <Copy className="h-3 w-3" />
+                    <Copy className="h-3 w-3" aria-hidden="true" />
                     Clone
                   </Button>
                   <Button
                     variant="danger"
-                    className="text-xs px-2 py-1 h-7"
+                    className="text-xs px-2.5 py-1 h-7 rounded-[4px]"
                     onClick={() => setDeleteTarget({ id: p.id, title: p.title })}
                     title="Delete portfolio"
                   >
-                    <Trash2 className="h-3 w-3" />
+                    <Trash2 className="h-3 w-3" aria-hidden="true" />
+                    Delete
                   </Button>
                 </div>
               </li>
