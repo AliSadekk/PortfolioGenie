@@ -35,6 +35,7 @@ export default function Builder() {
 
   const [mobileTab, setMobileTab] = useState('edit'); // 'edit' | 'preview'
   const [githubOpen, setGithubOpen] = useState(false);
+  const [stepError, setStepError] = useState('');
 
   const builder = useBuilder(id);
   const {
@@ -75,14 +76,44 @@ export default function Builder() {
   }
 
   const goToStep = (step) => {
+    setStepError('');
     setSearchParams({ step });
     setMobileTab('edit');
   };
 
   const goNext = () => {
-    if (stepIndex < STEPS.length - 1) {
-      goToStep(STEPS[stepIndex + 1]);
+    if (stepIndex >= STEPS.length - 1) return;
+
+    let error = '';
+    if (currentStep === 'profile') {
+      if (!data?.profile?.fullName?.trim()) error = 'Full name is required.';
+      else if (!data?.profile?.jobTitle?.trim()) error = 'Job title is required.';
     }
+    if (currentStep === 'contacts') {
+      const { email = '', github = '', linkedin = '' } = data?.profile || {};
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        error = 'Please enter a valid email address.';
+      } else if (github && !github.startsWith('https://')) {
+        error = 'GitHub URL must start with https://';
+      } else if (linkedin && !linkedin.startsWith('https://')) {
+        error = 'LinkedIn URL must start with https://';
+      }
+    }
+    if (currentStep === 'projects') {
+      const invalidProject = (data?.projects || []).find(
+        (project) => !project.name?.trim() ||
+          (project.repoUrl && !project.repoUrl.startsWith('https://')) ||
+          (project.liveUrl && !project.liveUrl.startsWith('https://'))
+      );
+      if (invalidProject) error = 'Complete project names and use https:// URLs.';
+    }
+
+    if (error) {
+      setStepError(error);
+      return;
+    }
+    setStepError('');
+    goToStep(STEPS[stepIndex + 1]);
   };
 
   const goBack = () => {
@@ -210,6 +241,7 @@ export default function Builder() {
             }`}
           >
             <div className="bg-paper border border-line p-6 rounded-[2px]">
+              {stepError && <ErrorMessage className="mb-4">{stepError}</ErrorMessage>}
               {renderCurrentStep()}
             </div>
 

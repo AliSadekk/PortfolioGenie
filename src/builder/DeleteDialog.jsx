@@ -1,5 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Button from '../components/Button';
+import Input from '../components/Input';
+import Label from '../components/Label';
 import { Trash2 } from 'lucide-react';
 
 /**
@@ -9,11 +11,15 @@ import { Trash2 } from 'lucide-react';
  */
 export default function DeleteDialog({ open, title, onConfirm, onClose }) {
   const dialogRef = useRef(null);
+  const [confirmation, setConfirmation] = useState('');
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      setConfirmation('');
+      dialog.showModal();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
@@ -42,11 +48,28 @@ export default function DeleteDialog({ open, title, onConfirm, onClose }) {
           </div>
         </div>
 
+        <div>
+          <Label htmlFor="delete-confirmation">
+            Type <strong className="text-ink">{title || 'Untitled'}</strong> to confirm
+          </Label>
+          <Input
+            id="delete-confirmation"
+            value={confirmation}
+            onChange={(event) => setConfirmation(event.target.value)}
+            placeholder={title || 'Untitled'}
+            autoComplete="off"
+          />
+        </div>
+
         <div className="flex justify-end gap-2 pt-2 border-t border-line">
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="danger" onClick={handleConfirm}>
+          <Button
+            variant="danger"
+            onClick={handleConfirm}
+            disabled={!title || confirmation !== title}
+          >
             <Trash2 className="h-3.5 w-3.5" />
             Delete
           </Button>
