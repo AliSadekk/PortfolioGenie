@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { createPortfolio } from '../lib/portfolios';
 import Button from './Button';
-import { FileText, FolderKanban, Home as HomeIcon, Menu, Plus, Sparkles, X } from 'lucide-react';
+import { FileText, FolderKanban, Home as HomeIcon, LogIn, LogOut, Menu, Plus, Sparkles, X } from 'lucide-react';
+import useAuth from '../hooks/useAuth';
+import { isSupabaseConfigured } from '../lib/supabase';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home', icon: HomeIcon, end: true },
@@ -12,6 +14,7 @@ const NAV_ITEMS = [
 
 export default function Navbar() {
   const navigate = useNavigate();
+  const { user, signOut } = useAuth();
   const [creating, setCreating] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -40,6 +43,12 @@ export default function Navbar() {
 
   const closeMenu = () => {
     menuRef.current?.hidePopover?.();
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    closeMenu();
+    navigate('/login');
   };
 
   return (
@@ -99,6 +108,28 @@ export default function Navbar() {
             </Button>
           </div>
 
+          {isSupabaseConfigured ? (
+            user ? (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-muted hover:text-ink"
+                title={user.email || 'Sign out'}
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                Sign out
+              </button>
+            ) : (
+              <NavLink
+                to="/login"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-muted hover:text-ink"
+              >
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+                Sign in
+              </NavLink>
+            )
+          ) : null}
+
           {/* Mobile popover trigger */}
           <button
             type="button"
@@ -153,6 +184,29 @@ export default function Navbar() {
                 {creating ? 'Creating…' : 'New Portfolio'}
               </Button>
             </li>
+            {isSupabaseConfigured && (
+              <li>
+                {user ? (
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-ink hover:bg-line/35 rounded-[4px]"
+                  >
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    Sign out
+                  </button>
+                ) : (
+                  <NavLink
+                    to="/login"
+                    onClick={closeMenu}
+                    className="flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-ink hover:bg-line/35 rounded-[4px]"
+                  >
+                    <LogIn className="h-4 w-4" aria-hidden="true" />
+                    Sign in
+                  </NavLink>
+                )}
+              </li>
+            )}
           </ul>
         </nav>
       </div>
