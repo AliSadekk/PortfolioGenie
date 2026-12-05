@@ -3,6 +3,7 @@ import Input from '../components/Input';
 import Label from '../components/Label';
 import Button from '../components/Button';
 import ErrorMessage from '../components/ErrorMessage';
+import EmptyState from '../components/EmptyState';
 import { X, Plus } from 'lucide-react';
 
 const MAX_SKILLS = 30;
@@ -88,7 +89,7 @@ export default function SkillsStep({ skills = [], addSkill, removeSkill }) {
           ))}
         </div>
       ) : (
-        <p className="text-sm text-muted italic">No skills added yet. Type a skill above and press Enter.</p>
+        <EmptyState title="No skills added yet." description="Type a skill above and press Enter." />
       )}
     </div>
   );
