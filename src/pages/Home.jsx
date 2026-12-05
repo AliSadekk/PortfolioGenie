@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Check, Code2, FileText, LayoutTemplate, Plus, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Code2, FileText, LayoutTemplate, Plus } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import { createPortfolio, listPortfolios } from '../lib/portfolios';
@@ -37,10 +37,7 @@ export default function Home() {
           <div aria-hidden="true" className="absolute inset-0 opacity-70" style={{ background: 'radial-gradient(circle at 83% 15%, rgba(31,77,58,.15), transparent 28%), radial-gradient(circle at 14% 90%, rgba(196,80,27,.12), transparent 25%)' }} />
           <div className="relative mx-auto grid max-w-[1200px] gap-12 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[1.05fr_.95fr] lg:items-center">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-white/60 px-3 py-1.5 text-xs font-mono font-medium uppercase tracking-wider text-brand">
-                <Sparkles className="h-3.5 w-3.5" /> Your career, clearly presented
-              </div>
-              <h1 className="mt-6 font-serif text-4xl font-bold leading-[1.04] tracking-tight sm:text-5xl lg:text-[3.65rem]">
+              <h1 className="font-serif text-4xl font-bold leading-[1.04] tracking-tight sm:text-5xl lg:text-[3.65rem]">
                 Make the work you’re proud of <span className="text-brand">impossible to miss.</span>
               </h1>
               <p className="mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
