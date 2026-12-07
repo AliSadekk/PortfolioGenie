@@ -75,12 +75,17 @@ Each fixed bug is retested before it is closed.
 
 | Member | Cases | Pass | Fail | Not run |
 |---|---|---|---|---|
-| A | | | | |
-| B | | | | |
-| C | | | | |
-| D | | | | |
-| E | | | | |
-| **Total** | | | | |
+| A | 12 | 0 | 0 | 12 (marked "Pending") |
+| B | 12 | 12 | 0 | 0 |
+| C | 42 | 25 | 1 | 16 |
+| D | file missing | | | |
+| E | file missing | | | |
+| **Total (A–C)** | 66 | 37 | 1 | 28 |
+
+Counted from `docs/tests/*-test-cases.md` on 2026-12-05, before the deployed-function run.
+C's 16 "Not run" rows (C-19 … C-34) are run with `scripts/test-deployed-functions.mjs` and in the browser after deploy
+(`docs/technical/deploy-edge-functions.md`). Local checks on 2026-12-05: `npm test` 17/17 pass, `npm run lint` clean,
+`npm run build` passes (with a jszip chunk warning, see bug draft 6).
 
 | Bugs | High | Medium | Low |
 |---|---|---|---|
@@ -90,4 +95,6 @@ Each fixed bug is retested before it is closed.
 
 ### Not tested (and why)
 
--
+- Deployed functions, E2E journey and failure simulations F-1 … F-6: waiting for deploy to the team Supabase project.
+- D and E: `docs/tests/d-test-cases.md` and `docs/tests/e-test-cases.md` not delivered yet.
+- Bug drafts waiting to be filed as Issues: `docs/bug-reports-draft.md`.
