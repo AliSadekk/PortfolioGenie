@@ -16,13 +16,8 @@ VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key
 ```
 
-Apply the SQL migrations in order, deploy the Edge Functions, and set the GitHub token secret:
-
-```bash
-supabase db push
-supabase functions deploy github-import
-supabase secrets set GITHUB_TOKEN=<fine-grained-public-repo-token>
-```
+Create the tables, set the secrets and deploy the Edge Functions (`github-import`, `ai-enhance`, `ai-about`).
+Full steps and the post-deploy test script: [docs/technical/deploy-edge-functions.md](docs/technical/deploy-edge-functions.md).
 
 Without Supabase environment variables, the app uses browser local storage for portfolios and demo authentication.
 

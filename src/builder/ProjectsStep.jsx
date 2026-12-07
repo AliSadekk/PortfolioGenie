@@ -4,6 +4,7 @@ import Textarea from '../components/Textarea';
 import Label from '../components/Label';
 import Button from '../components/Button';
 import ErrorMessage from '../components/ErrorMessage';
+import EmptyState from '../components/EmptyState';
 import { Plus, Trash2, ChevronDown, ChevronUp, GitBranch } from 'lucide-react';
 
 const MAX_PROJECTS = 20;
@@ -80,13 +81,17 @@ export default function ProjectsStep({
       <p className="text-xs text-muted font-mono">{projects.length}/{MAX_PROJECTS} projects</p>
 
       {projects.length === 0 ? (
-        <div className="border border-dashed border-line p-8 text-center rounded-[2px]">
-          <p className="text-sm text-muted">No projects added yet.</p>
-          <Button variant="secondary" onClick={handleAddProject} className="mt-4 text-xs">
-            <Plus className="h-3.5 w-3.5" />
-            Add your first project
-          </Button>
-        </div>
+        <EmptyState
+          icon={GitBranch}
+          title="No projects added yet."
+          description="Add a project by hand or import your public repositories from GitHub."
+          action={
+            <Button variant="secondary" onClick={handleAddProject} className="text-xs">
+              <Plus className="h-3.5 w-3.5" />
+              Add your first project
+            </Button>
+          }
+        />
       ) : (
         <div className="space-y-4">
           {projects.map((proj, i) => {
