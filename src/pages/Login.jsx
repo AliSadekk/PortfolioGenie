@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import Input from '../components/Input';
@@ -10,11 +10,17 @@ import useAuth from '../hooks/useAuth';
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { signIn } = useAuth();
+  const { signIn, isAuthenticated, loading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const destination = location.state?.from || '/dashboard';
+
+  if (!loading && isAuthenticated) {
+    return <Navigate to={destination} replace />;
+  }
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -22,7 +28,7 @@ export default function Login() {
     setSubmitting(true);
     try {
       await signIn(email.trim(), password);
-      navigate(location.state?.from || '/dashboard', { replace: true });
+      navigate(destination, { replace: true });
     } catch (err) {
       setError(err.message || 'Unable to sign in.');
     } finally {
@@ -68,7 +74,7 @@ export default function Login() {
           </div>
           <p className="mt-5 text-sm text-muted text-center">
             Need an account?{' '}
-            <Link to="/register" className="font-medium text-brand hover:underline">
+            <Link to="/register" state={location.state} className="font-medium text-brand hover:underline">
               Create one
             </Link>
           </p>

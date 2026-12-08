@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 const LOCAL_AUTH_KEY = 'portfoliogenie_local_auth';
+const LOCAL_AUTH_EVENT = 'portfoliogenie-auth-change';
 
 function readLocalSession() {
   try {
@@ -9,6 +10,10 @@ function readLocalSession() {
   } catch {
     return null;
   }
+}
+
+function notifyLocalAuthChange() {
+  window.dispatchEvent(new Event(LOCAL_AUTH_EVENT));
 }
 
 export default function useAuth() {
@@ -19,7 +24,13 @@ export default function useAuth() {
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
-      return undefined;
+      const syncLocalSession = () => setSession(readLocalSession());
+      window.addEventListener(LOCAL_AUTH_EVENT, syncLocalSession);
+      window.addEventListener('storage', syncLocalSession);
+      return () => {
+        window.removeEventListener(LOCAL_AUTH_EVENT, syncLocalSession);
+        window.removeEventListener('storage', syncLocalSession);
+      };
     }
 
     let active = true;
@@ -44,6 +55,7 @@ export default function useAuth() {
       const nextSession = { user: { email } };
       localStorage.setItem(LOCAL_AUTH_KEY, JSON.stringify(nextSession));
       setSession(nextSession);
+      notifyLocalAuthChange();
       return nextSession;
     }
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -57,6 +69,7 @@ export default function useAuth() {
       const nextSession = { user: { email } };
       localStorage.setItem(LOCAL_AUTH_KEY, JSON.stringify(nextSession));
       setSession(nextSession);
+      notifyLocalAuthChange();
       return nextSession;
     }
     const { data, error } = await supabase.auth.signUp({ email, password });
@@ -69,6 +82,7 @@ export default function useAuth() {
     if (!isSupabaseConfigured) {
       localStorage.removeItem(LOCAL_AUTH_KEY);
       setSession(null);
+      notifyLocalAuthChange();
       return;
     }
     const { error } = await supabase.auth.signOut();
@@ -80,7 +94,7 @@ export default function useAuth() {
     session,
     user: session?.user || null,
     loading,
-    isAuthenticated: isSupabaseConfigured ? Boolean(session) : true,
+    isAuthenticated: Boolean(session),
     signIn,
     signUp,
     signOut,

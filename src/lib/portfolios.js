@@ -1,6 +1,17 @@
 import { supabase, isSupabaseConfigured } from './supabase';
 
 const LOCAL_STORAGE_KEY = 'portfoliogenie_local_portfolios';
+const LOCAL_AUTH_KEY = 'portfoliogenie_local_auth';
+
+function requireLocalAuth() {
+  try {
+    const session = JSON.parse(localStorage.getItem(LOCAL_AUTH_KEY) || 'null');
+    if (session?.user?.email) return session.user;
+  } catch {
+    // ignore invalid local storage JSON
+  }
+  throw new Error('Authentication required. Please sign in first.');
+}
 
 export function emptyPortfolio() {
   return {
@@ -42,6 +53,7 @@ function generateLocalId() {
 
 export async function listPortfolios() {
   if (!isSupabaseConfigured) {
+    requireLocalAuth();
     return readLocalPortfolios()
       .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))
       .map(({ id, title, template, updated_at }) => ({ id, title, template, updated_at }));
@@ -63,6 +75,7 @@ export async function createPortfolio(title = 'Untitled') {
   empty.title = title;
 
   if (!isSupabaseConfigured) {
+    requireLocalAuth();
     const now = new Date().toISOString();
     const row = {
       id: generateLocalId(),
@@ -95,6 +108,7 @@ export async function createPortfolio(title = 'Untitled') {
 
 export async function getPortfolio(id) {
   if (!isSupabaseConfigured) {
+    requireLocalAuth();
     const found = readLocalPortfolios().find((p) => p.id === id);
     if (!found) {
       throw new Error('Portfolio not found');
@@ -121,6 +135,7 @@ export async function updatePortfolio(id, updates) {
   if (updates.data !== undefined) payload.data = updates.data;
 
   if (!isSupabaseConfigured) {
+    requireLocalAuth();
     const rows = readLocalPortfolios();
     const idx = rows.findIndex((p) => p.id === id);
     if (idx === -1) {
@@ -151,6 +166,7 @@ export async function updatePortfolio(id, updates) {
 
 export async function deletePortfolio(id) {
   if (!isSupabaseConfigured) {
+    requireLocalAuth();
     const rows = readLocalPortfolios().filter((p) => p.id !== id);
     writeLocalPortfolios(rows);
     return;
