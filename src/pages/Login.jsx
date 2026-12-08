@@ -64,7 +64,7 @@ export default function Login() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 required
-                minLength={6}
+                minLength={8}
               />
             </div>
             <ErrorMessage>{error}</ErrorMessage>

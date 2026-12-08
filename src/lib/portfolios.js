@@ -6,11 +6,20 @@ const LOCAL_AUTH_KEY = 'portfoliogenie_local_auth';
 function requireLocalAuth() {
   try {
     const session = JSON.parse(localStorage.getItem(LOCAL_AUTH_KEY) || 'null');
-    if (session?.user?.email) return session.user;
+    if (session?.user?.email) {
+      return {
+        ...session.user,
+        email: String(session.user.email).trim().toLowerCase(),
+      };
+    }
   } catch {
     // ignore invalid local storage JSON
   }
   throw new Error('Authentication required. Please sign in first.');
+}
+
+function ownsLocalPortfolio(row, user) {
+  return String(row?.user_email || '').trim().toLowerCase() === user.email;
 }
 
 export function emptyPortfolio() {
@@ -53,8 +62,9 @@ function generateLocalId() {
 
 export async function listPortfolios() {
   if (!isSupabaseConfigured) {
-    requireLocalAuth();
+    const user = requireLocalAuth();
     return readLocalPortfolios()
+      .filter((p) => ownsLocalPortfolio(p, user))
       .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))
       .map(({ id, title, template, updated_at }) => ({ id, title, template, updated_at }));
   }
@@ -75,10 +85,11 @@ export async function createPortfolio(title = 'Untitled') {
   empty.title = title;
 
   if (!isSupabaseConfigured) {
-    requireLocalAuth();
+    const user = requireLocalAuth();
     const now = new Date().toISOString();
     const row = {
       id: generateLocalId(),
+      user_email: user.email,
       title,
       template: empty.template,
       data: empty,
@@ -108,8 +119,8 @@ export async function createPortfolio(title = 'Untitled') {
 
 export async function getPortfolio(id) {
   if (!isSupabaseConfigured) {
-    requireLocalAuth();
-    const found = readLocalPortfolios().find((p) => p.id === id);
+    const user = requireLocalAuth();
+    const found = readLocalPortfolios().find((p) => p.id === id && ownsLocalPortfolio(p, user));
     if (!found) {
       throw new Error('Portfolio not found');
     }
@@ -135,9 +146,9 @@ export async function updatePortfolio(id, updates) {
   if (updates.data !== undefined) payload.data = updates.data;
 
   if (!isSupabaseConfigured) {
-    requireLocalAuth();
+    const user = requireLocalAuth();
     const rows = readLocalPortfolios();
-    const idx = rows.findIndex((p) => p.id === id);
+    const idx = rows.findIndex((p) => p.id === id && ownsLocalPortfolio(p, user));
     if (idx === -1) {
       throw new Error('Portfolio not found');
     }
@@ -166,8 +177,8 @@ export async function updatePortfolio(id, updates) {
 
 export async function deletePortfolio(id) {
   if (!isSupabaseConfigured) {
-    requireLocalAuth();
-    const rows = readLocalPortfolios().filter((p) => p.id !== id);
+    const user = requireLocalAuth();
+    const rows = readLocalPortfolios().filter((p) => !(p.id === id && ownsLocalPortfolio(p, user)));
     writeLocalPortfolios(rows);
     return;
   }
@@ -189,9 +200,11 @@ export async function clonePortfolio(id) {
   clonedData.title = newTitle;
 
   if (!isSupabaseConfigured) {
+    const user = requireLocalAuth();
     const now = new Date().toISOString();
     const row = {
       id: generateLocalId(),
+      user_email: user.email,
       title: newTitle,
       template: original.template || 'template1',
       data: clonedData,
