@@ -1,25 +1,51 @@
 import { useState } from 'react';
 import Button from '../components/Button';
-import { Download, FileText, Globe } from 'lucide-react';
-import { renderTemplate } from '../templates/index';
+import {
+  Download,
+  FileCode2,
+  FileText,
+  FolderArchive,
+} from 'lucide-react';
+import { renderTemplate, buildSingleHtml } from '../templates/index';
 import { generateCV } from '../lib/cv';
 
 /**
- * ExportStep — Person B
- * Two export paths:
- *   1. Download portfolio as a zip (HTML + CSS + JS)
- *   2. Generate & download CV as HTML
+ * ExportStep — Portfolio downloads (Single HTML + ZIP) and CV export.
  */
 export default function ExportStep({ data }) {
-  const [downloading, setDownloading] = useState(false);
+  const [zipDownloading, setZipDownloading] = useState(false);
+  const [htmlDownloading, setHtmlDownloading] = useState(false);
   const [cvDownloading, setCvDownloading] = useState(false);
 
-  /* ── Portfolio ZIP download ── */
-  const handleDownloadPortfolio = async () => {
-    if (downloading) return;
-    setDownloading(true);
+  const profileComplete = Boolean(
+    data?.profile?.fullName?.trim() && data?.profile?.jobTitle?.trim()
+  );
+  const hasContent =
+    profileComplete &&
+    ((data?.skills?.length ?? 0) > 0 || (data?.projects?.length ?? 0) > 0);
+
+  /* ── Single self-contained HTML download ── */
+  const handleDownloadSingleHtml = () => {
+    if (htmlDownloading) return;
+    setHtmlDownloading(true);
     try {
-      // Dynamic import to keep bundle lean
+      const html = buildSingleHtml(data);
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      triggerDownload(
+        blob,
+        buildExportFilename(data, 'Portfolio', 'html'),
+        'text/html'
+      );
+    } finally {
+      setHtmlDownloading(false);
+    }
+  };
+
+  /* ── Portfolio ZIP download ── */
+  const handleDownloadPortfolioZip = async () => {
+    if (zipDownloading) return;
+    setZipDownloading(true);
+    try {
       const { default: JSZip } = await import('jszip');
       const files = renderTemplate(data);
       const zip = new JSZip();
@@ -27,14 +53,22 @@ export default function ExportStep({ data }) {
         zip.file(name, content);
       });
       const blob = await zip.generateAsync({ type: 'blob' });
-      triggerDownload(blob, 'portfolio.zip', 'application/zip');
+      triggerDownload(
+        blob,
+        buildExportFilename(data, 'Portfolio', 'zip'),
+        'application/zip'
+      );
     } catch {
-      // Fallback: download only HTML
-      const files = renderTemplate(data);
-      const blob = new Blob([files['index.html']], { type: 'text/html' });
-      triggerDownload(blob, 'portfolio.html', 'text/html');
+      // Fallback: download working self-contained HTML
+      const html = buildSingleHtml(data);
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      triggerDownload(
+        blob,
+        buildExportFilename(data, 'Portfolio', 'html'),
+        'text/html'
+      );
     } finally {
-      setDownloading(false);
+      setZipDownloading(false);
     }
   };
 
@@ -44,28 +78,20 @@ export default function ExportStep({ data }) {
     setCvDownloading(true);
     try {
       const html = generateCV(data);
-      const blob = new Blob([html], { type: 'text/html' });
-      const name = data?.profile?.fullName
-        ? `${data.profile.fullName.replace(/\s+/g, '_')}_CV.html`
-        : 'CV.html';
-      triggerDownload(blob, name, 'text/html');
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      triggerDownload(blob, buildExportFilename(data, 'CV', 'html'), 'text/html');
     } finally {
       setCvDownloading(false);
     }
   };
 
-  const profileComplete =
-    data?.profile?.fullName && data?.profile?.jobTitle;
-  const hasContent =
-    profileComplete &&
-    ((data?.skills?.length ?? 0) > 0 || (data?.projects?.length ?? 0) > 0);
-
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
         <h2 className="text-xl font-serif font-semibold">Export</h2>
         <p className="text-sm text-muted mt-1">
-          Download your portfolio site or a printable CV based on your data.
+          Download a ready-to-open HTML file, export the full source bundle, or
+          generate your CV.
         </p>
       </div>
 
@@ -77,31 +103,45 @@ export default function ExportStep({ data }) {
       )}
 
       {/* Portfolio export card */}
-      <div className="border border-line rounded-[2px] p-6 space-y-3">
+      <div className="border border-line rounded-[2px] p-6 space-y-4">
         <div className="flex items-start gap-3">
-          <Globe className="h-5 w-5 text-brand mt-0.5 shrink-0" />
+          <Download className="h-5 w-5 text-brand mt-0.5 shrink-0" aria-hidden="true" />
           <div>
-            <h3 className="font-semibold font-serif text-base">Portfolio Website</h3>
+            <h3 className="font-semibold font-serif text-base">
+              Download Portfolio
+            </h3>
             <p className="text-sm text-muted mt-0.5">
-              Downloads a self-contained HTML + CSS + JS bundle you can host anywhere.
+              Download a single self-contained HTML file that opens styled with
+              one click, or download the ZIP bundle (HTML + CSS + JS) for hosting.
             </p>
           </div>
         </div>
-        <Button
-          variant="primary"
-          onClick={handleDownloadPortfolio}
-          disabled={!profileComplete || downloading}
-          className="w-full justify-center"
-        >
-          <Download className="h-4 w-4" />
-          {downloading ? 'Preparing…' : 'Download Portfolio'}
-        </Button>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Button
+            variant="primary"
+            onClick={handleDownloadSingleHtml}
+            disabled={!profileComplete || htmlDownloading}
+            className="w-full justify-center"
+          >
+            <FileCode2 className="h-4 w-4" aria-hidden="true" />
+            {htmlDownloading ? 'Preparing…' : 'Download Single HTML'}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={handleDownloadPortfolioZip}
+            disabled={!profileComplete || zipDownloading}
+            className="w-full justify-center"
+          >
+            <FolderArchive className="h-4 w-4" aria-hidden="true" />
+            {zipDownloading ? 'Zipping…' : 'Download ZIP'}
+          </Button>
+        </div>
       </div>
 
       {/* CV export card */}
       <div className="border border-line rounded-[2px] p-6 space-y-3">
         <div className="flex items-start gap-3">
-          <FileText className="h-5 w-5 text-brand mt-0.5 shrink-0" />
+          <FileText className="h-5 w-5 text-brand mt-0.5 shrink-0" aria-hidden="true" />
           <div>
             <h3 className="font-semibold font-serif text-base">CV / Résumé</h3>
             <p className="text-sm text-muted mt-0.5">
@@ -117,7 +157,7 @@ export default function ExportStep({ data }) {
           disabled={!hasContent || cvDownloading}
           className="w-full justify-center"
         >
-          <FileText className="h-4 w-4" />
+          <FileText className="h-4 w-4" aria-hidden="true" />
           {cvDownloading ? 'Generating…' : 'Download CV'}
         </Button>
         {!hasContent && profileComplete && (
@@ -130,6 +170,15 @@ export default function ExportStep({ data }) {
   );
 }
 
+function buildExportFilename(data, suffix, ext) {
+  const rawName = (data?.profile?.fullName || data?.title || '').trim();
+  const safeBase = rawName
+    .replace(/[\\/?%*:|"<>]/g, '')
+    .replace(/\s+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return safeBase ? `${safeBase}_${suffix}.${ext}` : `${suffix.toLowerCase()}.${ext}`;
+}
+
 function triggerDownload(blob, filename, type) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -139,5 +188,5 @@ function triggerDownload(blob, filename, type) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

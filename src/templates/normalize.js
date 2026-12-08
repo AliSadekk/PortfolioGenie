@@ -6,11 +6,16 @@ import { escapeHtml, safeUrl } from './escape.js';
 export function normalizePortfolioData(data = {}) {
   const profile = data.profile ?? {};
 
-  const fullName = escapeHtml(profile.fullName || 'Your Name');
-  const jobTitle = escapeHtml(profile.jobTitle || 'Your Profession');
-  const bio = escapeHtml(profile.bio || '');
+  const rawFullName = typeof profile.fullName === 'string' ? profile.fullName.trim() : '';
+  const rawJobTitle = typeof profile.jobTitle === 'string' ? profile.jobTitle.trim() : '';
+  const rawBio = typeof profile.bio === 'string' ? profile.bio.trim() : '';
+  const rawEmail = typeof profile.email === 'string' ? profile.email.trim() : '';
 
-  const email = safeUrl(profile.email ? `mailto:${profile.email}` : '');
+  const fullName = escapeHtml(rawFullName || 'Your Name');
+  const jobTitle = escapeHtml(rawJobTitle || 'Your Profession');
+  const bio = escapeHtml(rawBio);
+
+  const email = safeUrl(rawEmail ? `mailto:${rawEmail}` : '');
   const github = safeUrl(profile.github || '');
   const linkedin = safeUrl(profile.linkedin || '');
 
@@ -26,14 +31,24 @@ export function normalizePortfolioData(data = {}) {
             .filter((t) => typeof t === 'string' && t.trim())
             .map((t) => escapeHtml(t.trim()))
         : [];
+      const rawName = typeof project.name === 'string' ? project.name.trim() : '';
+      const rawDescription = typeof project.description === 'string' ? project.description.trim() : '';
+      const repoUrl = safeUrl(project.repoUrl || '');
+      const liveUrl = safeUrl(project.liveUrl || '');
+
+      if (!rawName && !rawDescription && !repoUrl && !liveUrl && techStack.length === 0) {
+        return null;
+      }
+
       return {
-        name: escapeHtml(project.name || 'Untitled Project'),
-        description: escapeHtml(project.description || ''),
+        name: escapeHtml(rawName || 'Untitled Project'),
+        description: escapeHtml(rawDescription),
         techStack,
-        repoUrl: safeUrl(project.repoUrl || ''),
-        liveUrl: safeUrl(project.liveUrl || ''),
+        repoUrl,
+        liveUrl,
       };
-    });
+    })
+    .filter(Boolean);
 
   return {
     fullName,

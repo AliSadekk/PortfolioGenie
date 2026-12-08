@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Check, Code2, FileText, LayoutTemplate, Plus } from 'lucide-react';
+import { ArrowRight, Check, Code2, FileText, FileUp, LayoutTemplate, Plus } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
+import ErrorMessage from '../components/ErrorMessage';
+import ImportCvDialog from '../builder/ImportCvDialog';
 import useAuth from '../hooks/useAuth';
-import { createPortfolio, listPortfolios } from '../lib/portfolios';
+import { createPortfolio, createPortfolioWithData, listPortfolios } from '../lib/portfolios';
 
 const FEATURES = [
   { icon: LayoutTemplate, number: '01', title: 'Build your portfolio', text: 'Turn your work, skills, and GitHub projects into a portfolio that feels like you.' },
@@ -17,6 +19,8 @@ export default function Home() {
   const { isAuthenticated } = useAuth();
   const [creating, setCreating] = useState(false);
   const [recent, setRecent] = useState([]);
+  const [cvImportOpen, setCvImportOpen] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (!isAuthenticated) return undefined;
@@ -31,8 +35,19 @@ export default function Home() {
       return;
     }
     if (creating) return;
+    setError('');
     setCreating(true);
     try { const row = await createPortfolio('Untitled'); navigate(`/builder/${row.id}`); }
+    catch (err) { setError(err?.message || 'Sign in to create a portfolio.'); }
+    finally { setCreating(false); }
+  };
+
+  const createFromCv = async (cvPayload) => {
+    if (creating) return;
+    setError('');
+    setCreating(true);
+    try { const row = await createPortfolioWithData(cvPayload); navigate(`/builder/${row.id}`); }
+    catch (err) { setError(err?.message || 'Sign in to save your extracted CV portfolio.'); }
     finally { setCreating(false); }
   };
 
@@ -54,10 +69,14 @@ export default function Home() {
                 <Button variant="primary" onClick={create} disabled={creating} className="rounded-[4px] px-5 py-2.5 shadow-xs">
                   <Plus className="h-4 w-4" /> {creating ? 'Creating…' : 'Build my portfolio'}
                 </Button>
+                <Button variant="secondary" onClick={() => setCvImportOpen(true)} disabled={creating} className="rounded-[4px] bg-white/75 px-5 py-2.5 hover:bg-white">
+                  <FileUp className="h-4 w-4 text-brand" /> Upload CV
+                </Button>
                 <Link to="/cv" className="inline-flex items-center gap-2 rounded-[4px] border border-line bg-white/65 px-5 py-2.5 text-sm font-mono font-medium hover:border-brand/50 hover:bg-white">
                   <FileText className="h-4 w-4 text-brand" /> Open My CV
                 </Link>
               </div>
+              {error && <ErrorMessage className="mt-3">{error}</ErrorMessage>}
               <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
                 {['Live preview', 'ATS-friendly CV', 'PDF & DOCX export'].map((item) => <span key={item} className="flex items-center gap-1.5"><Check className="h-4 w-4 text-brand" />{item}</span>)}
               </div>
@@ -105,6 +124,7 @@ export default function Home() {
 
         {isAuthenticated && recent.length > 0 && <section className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6"><div className="flex items-center justify-between gap-4"><div><p className="text-xs font-mono uppercase tracking-widest text-brand">Continue creating</p><h2 className="mt-2 font-serif text-2xl font-bold">Recent portfolios</h2></div><Link to="/dashboard" className="text-sm font-mono text-brand hover:underline">See all</Link></div><div className="mt-6 grid gap-3 sm:grid-cols-3">{recent.map((p) => <Link key={p.id} to={`/builder/${p.id}`} className="group rounded-[6px] border border-line bg-white/60 p-4 transition-colors hover:border-brand/50 hover:bg-white"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate font-serif text-lg font-semibold group-hover:text-brand">{p.title || 'Untitled'}</p><p className="mt-1 text-xs font-mono text-muted">Updated {new Date(p.updated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p></div><ArrowRight className="mt-1 h-4 w-4 shrink-0 text-muted group-hover:text-brand" /></div></Link>)}</div></section>}
       </main>
+      <ImportCvDialog open={cvImportOpen} onClose={() => setCvImportOpen(false)} applyImportedCv={createFromCv} />
     </div>
   );
 }

@@ -10,10 +10,12 @@ import SkillsStep from '../builder/SkillsStep';
 import ProjectsStep from '../builder/ProjectsStep';
 import TemplateStep from '../builder/TemplateStep';
 import ExportStep from '../builder/ExportStep';
-import PreviewPanel from '../builder/PreviewPanel';
 import SaveStatus from '../builder/SaveStatus';
 import ImportGithubDialog from '../builder/ImportGithubDialog';
-import { ArrowLeft, Eye, Edit3 } from 'lucide-react';
+import ImportCvDialog from '../builder/ImportCvDialog';
+import AiReviewDialog from '../builder/AiReviewDialog';
+import { generateAboutMe, enhanceProjectDescription } from '../lib/ai';
+import { ArrowLeft, FileUp } from 'lucide-react';
 
 const STEPS = ['profile', 'contacts', 'skills', 'projects', 'template', 'export'];
 const STEP_LABELS = {
@@ -33,8 +35,18 @@ export default function Builder() {
   const currentStep = searchParams.get('step') || 'profile';
   const stepIndex = Math.max(0, STEPS.indexOf(currentStep));
 
-  const [mobileTab, setMobileTab] = useState('edit'); // 'edit' | 'preview'
   const [githubOpen, setGithubOpen] = useState(false);
+  const [cvImportOpen, setCvImportOpen] = useState(false);
+  const [aiState, setAiState] = useState({
+    open: false,
+    title: '',
+    loading: false,
+    error: '',
+    originalText: '',
+    suggestion: '',
+    targetPath: '',
+    maxLength: 1000,
+  });
   const [stepError, setStepError] = useState('');
 
   const builder = useBuilder(id);
@@ -53,6 +65,8 @@ export default function Builder() {
     removeProject,
     setTemplate,
     applyImportedProjects,
+    applyImportedCv,
+    applySuggestion,
     retrySave,
   } = builder;
 
@@ -78,7 +92,6 @@ export default function Builder() {
   const goToStep = (step) => {
     setStepError('');
     setSearchParams({ step });
-    setMobileTab('edit');
   };
 
   const goNext = () => {
@@ -122,10 +135,67 @@ export default function Builder() {
     }
   };
 
+  const handleGenerateAbout = async () => {
+    const original = data?.profile?.bio || '';
+    setAiState({
+      open: true,
+      title: 'Generate About Me with AI',
+      loading: true,
+      error: '',
+      originalText: original,
+      suggestion: '',
+      targetPath: 'profile.bio',
+      maxLength: 1000,
+    });
+    try {
+      const suggestion = await generateAboutMe({
+        fullName: data?.profile?.fullName || '',
+        jobTitle: data?.profile?.jobTitle || '',
+        bio: original,
+        skills: data?.skills || [],
+        projects: data?.projects || [],
+      });
+      setAiState((prev) => ({ ...prev, loading: false, suggestion }));
+    } catch (err) {
+      setAiState((prev) => ({ ...prev, loading: false, error: err?.message || 'AI request failed.' }));
+    }
+  };
+
+  const handleEnhanceProject = async (index, project) => {
+    const original = project?.description || '';
+    setAiState({
+      open: true,
+      title: `Improve "${project?.name || 'Project'}" with AI`,
+      loading: true,
+      error: '',
+      originalText: original,
+      suggestion: '',
+      targetPath: `projects.${index}.description`,
+      maxLength: 500,
+    });
+    try {
+      const suggestion = await enhanceProjectDescription({
+        projectName: project?.name || '',
+        description: original,
+        techStack: project?.techStack || [],
+      });
+      setAiState((prev) => ({ ...prev, loading: false, suggestion }));
+    } catch (err) {
+      setAiState((prev) => ({ ...prev, loading: false, error: err?.message || 'AI request failed.' }));
+    }
+  };
+
   const renderCurrentStep = () => {
     switch (currentStep) {
       case 'profile':
-        return <ProfileStep data={data} updateField={updateField} />;
+        return (
+          <ProfileStep
+            data={data}
+            updateField={updateField}
+            onOpenCvImport={() => setCvImportOpen(true)}
+            onGenerateAbout={handleGenerateAbout}
+          />
+        );
       case 'contacts':
         return <ContactsStep data={data} updateField={updateField} />;
       case 'skills':
@@ -144,6 +214,7 @@ export default function Builder() {
             updateProject={updateProject}
             removeProject={removeProject}
             onOpenGithubImport={() => setGithubOpen(true)}
+            onEnhanceProject={handleEnhanceProject}
           />
         );
       case 'template':
@@ -182,30 +253,16 @@ export default function Builder() {
             />
           </div>
 
-          <div className="flex items-center gap-3">
-            {/* Mobile View Toggle */}
-            <div className="flex lg:hidden border border-line rounded-[2px] overflow-hidden">
-              <button
-                type="button"
-                onClick={() => setMobileTab('edit')}
-                className={`px-3 py-1 text-xs font-mono flex items-center gap-1 ${
-                  mobileTab === 'edit' ? 'bg-ink text-paper' : 'text-muted'
-                }`}
-              >
-                <Edit3 className="h-3 w-3" />
-                Edit
-              </button>
-              <button
-                type="button"
-                onClick={() => setMobileTab('preview')}
-                className={`px-3 py-1 text-xs font-mono flex items-center gap-1 ${
-                  mobileTab === 'preview' ? 'bg-ink text-paper' : 'text-muted'
-                }`}
-              >
-                <Eye className="h-3 w-3" />
-                Preview
-              </button>
-            </div>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <Button
+              variant="secondary"
+              onClick={() => setCvImportOpen(true)}
+              className="text-xs px-2.5 py-1.5"
+              title="Upload a CV to extract your portfolio data"
+            >
+              <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Upload CV</span>
+            </Button>
 
             <SaveStatus status={status} onRetry={retrySave} />
           </div>
@@ -232,48 +289,32 @@ export default function Builder() {
       </nav>
 
       {/* Main Workspace */}
-      <div className="flex-1 max-w-[1400px] w-full mx-auto p-4 sm:p-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 h-full">
-          {/* Form Step Column */}
-          <div
-            className={`lg:col-span-6 xl:col-span-6 flex flex-col justify-between ${
-              mobileTab === 'preview' ? 'hidden lg:flex' : 'flex'
-            }`}
-          >
-            <div className="bg-paper border border-line p-6 rounded-[2px]">
-              {stepError && <ErrorMessage className="mb-4">{stepError}</ErrorMessage>}
-              {renderCurrentStep()}
-            </div>
-
-            {/* Step navigation buttons */}
-            <div className="flex items-center justify-between pt-6 border-t border-line mt-6">
-              <Button
-                variant="secondary"
-                onClick={goBack}
-                disabled={stepIndex === 0}
-              >
-                Back
-              </Button>
-              <span className="text-xs font-mono text-muted">
-                Step {stepIndex + 1} of {STEPS.length}
-              </span>
-              <Button
-                variant="primary"
-                onClick={goNext}
-                disabled={stepIndex === STEPS.length - 1}
-              >
-                Next
-              </Button>
-            </div>
+      <div className="flex-1 max-w-[900px] w-full mx-auto p-4 sm:p-6">
+        <div className="flex flex-col justify-between">
+          <div className="bg-paper border border-line p-6 rounded-[2px]">
+            {stepError && <ErrorMessage className="mb-4">{stepError}</ErrorMessage>}
+            {renderCurrentStep()}
           </div>
 
-          {/* Live Preview Column */}
-          <div
-            className={`lg:col-span-6 xl:col-span-6 sticky top-[105px] h-[calc(100vh-130px)] ${
-              mobileTab === 'edit' ? 'hidden lg:block' : 'block'
-            }`}
-          >
-            <PreviewPanel data={data} />
+          {/* Step navigation buttons */}
+          <div className="flex items-center justify-between pt-6 border-t border-line mt-6">
+            <Button
+              variant="secondary"
+              onClick={goBack}
+              disabled={stepIndex === 0}
+            >
+              Back
+            </Button>
+            <span className="text-xs font-mono text-muted">
+              Step {stepIndex + 1} of {STEPS.length}
+            </span>
+            <Button
+              variant="primary"
+              onClick={goNext}
+              disabled={stepIndex === STEPS.length - 1}
+            >
+              Next
+            </Button>
           </div>
         </div>
       </div>
@@ -283,6 +324,24 @@ export default function Builder() {
         onClose={() => setGithubOpen(false)}
         projects={data?.projects || []}
         applyImportedProjects={applyImportedProjects}
+      />
+
+      <ImportCvDialog
+        open={cvImportOpen}
+        onClose={() => setCvImportOpen(false)}
+        applyImportedCv={applyImportedCv}
+      />
+
+      <AiReviewDialog
+        open={aiState.open}
+        title={aiState.title}
+        loading={aiState.loading}
+        error={aiState.error}
+        originalText={aiState.originalText}
+        initialSuggestion={aiState.suggestion}
+        maxLength={aiState.maxLength}
+        onAccept={(text) => applySuggestion(aiState.targetPath, text)}
+        onClose={() => setAiState((prev) => ({ ...prev, open: false }))}
       />
     </div>
   );

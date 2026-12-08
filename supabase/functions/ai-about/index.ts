@@ -16,14 +16,18 @@ const reply = (body: unknown, status = 200) =>
 
 function buildPrompt(profile: any, skills: string[], projects: any[]) {
   const list = projects
-    .slice(0, 6)
-    .map((p) => `- ${p.name ?? p.title ?? 'Project'}: ${p.description ?? p.summary ?? ''}`)
+    .slice(0, 10)
+    .map((p) => {
+      if (typeof p === 'string') return `- ${p}`
+      return `- ${p?.name ?? p?.title ?? 'Project'}: ${p?.description ?? p?.summary ?? ''}`
+    })
     .join('\n')
 
   return `Write a first-person "About Me" paragraph for a developer portfolio.
 
-Name: ${profile.fullName}
-Title: ${profile.title}
+Name: ${profile.fullName ?? ''}
+Title: ${profile.title ?? ''}
+Current Draft Bio: ${profile.bio ?? ''}
 Skills: ${skills.join(', ')}
 Projects:
 ${list}
@@ -75,18 +79,17 @@ serve(async (req) => {
     const userId = auth.user.id
 
     const body = await req.json().catch(() => ({}))
-    const profile = body.profile ?? {}
-    const skills = body.skills
-    const projects = body.projects
+    const rawProfile = body.profile ?? {}
+    const profile = {
+      fullName: String(rawProfile.fullName ?? body.fullName ?? '').trim(),
+      title: String(rawProfile.title ?? body.jobTitle ?? '').trim(),
+      bio: String(rawProfile.bio ?? body.bio ?? '').trim(),
+    }
+    const skills = Array.isArray(body.skills) ? body.skills : []
+    const projects = Array.isArray(body.projects) ? body.projects : []
 
-    if (!profile.fullName?.trim() || !profile.title?.trim()) {
-      return reply({ error: 'BAD_REQUEST', message: 'profile.fullName and profile.title are required' }, 400)
-    }
-    if (!Array.isArray(skills) || skills.length === 0) {
-      return reply({ error: 'BAD_REQUEST', message: 'skills must be a non-empty array' }, 400)
-    }
-    if (!Array.isArray(projects) || projects.length === 0) {
-      return reply({ error: 'BAD_REQUEST', message: 'projects must be a non-empty array' }, 400)
+    if (!profile.title && !profile.bio && skills.length === 0) {
+      return reply({ error: 'BAD_REQUEST', message: 'Add your job title, skills, or a draft bio first.' }, 400)
     }
 
     const day = new Date().toISOString().slice(0, 10)

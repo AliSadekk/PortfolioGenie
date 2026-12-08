@@ -238,6 +238,72 @@ export default function useBuilder(id) {
     });
   }, [scheduleSave]);
 
+  const applyImportedCv = useCallback((imported) => {
+    if (!imported || typeof imported !== 'object') return;
+    setData((prev) => {
+      if (!prev) return prev;
+
+      const nextProfile = { ...prev.profile };
+      if (imported.profile) {
+        for (const field of ['fullName', 'jobTitle', 'bio', 'email', 'github', 'linkedin']) {
+          const val = typeof imported.profile[field] === 'string' ? imported.profile[field].trim() : '';
+          if (val) nextProfile[field] = val;
+        }
+      }
+
+      const nextSkills = [...prev.skills];
+      if (Array.isArray(imported.skills)) {
+        for (const raw of imported.skills) {
+          if (nextSkills.length >= MAX_SKILLS) break;
+          const skill = typeof raw === 'string' ? raw.trim().slice(0, 40) : '';
+          if (skill && !nextSkills.some((s) => s.toLowerCase() === skill.toLowerCase())) {
+            nextSkills.push(skill);
+          }
+        }
+      }
+
+      const nextProjects = [...prev.projects];
+      if (Array.isArray(imported.projects)) {
+        for (const proj of imported.projects) {
+          if (nextProjects.length >= MAX_PROJECTS) break;
+          if (!proj || typeof proj !== 'object') continue;
+          const name = (proj.name || '').trim().slice(0, 80);
+          const repoUrl = (proj.repoUrl || '').trim().slice(0, 300);
+          const duplicate = nextProjects.some(
+            (existing) =>
+              (repoUrl && existing.repoUrl && existing.repoUrl === repoUrl) ||
+              (name && existing.name && existing.name.toLowerCase() === name.toLowerCase())
+          );
+          if (!duplicate && (name || proj.description)) {
+            nextProjects.push({
+              name: name || 'Untitled Project',
+              description: (proj.description || '').trim().slice(0, 500),
+              techStack: Array.isArray(proj.techStack) ? proj.techStack.slice(0, 12) : [],
+              repoUrl,
+              liveUrl: (proj.liveUrl || '').trim().slice(0, 300),
+            });
+          }
+        }
+      }
+
+      let nextTitle = latestTitleRef.current;
+      if ((!nextTitle || nextTitle === 'Untitled') && nextProfile.fullName) {
+        nextTitle = `${nextProfile.fullName} Portfolio`.slice(0, 80);
+        setTitle(nextTitle);
+      }
+
+      const clone = {
+        ...prev,
+        title: nextTitle,
+        profile: nextProfile,
+        skills: nextSkills,
+        projects: nextProjects,
+      };
+      scheduleSave(clone, nextTitle, latestTemplateRef.current);
+      return clone;
+    });
+  }, [scheduleSave]);
+
   const applySuggestion = useCallback((path, text) => {
     updateField(path, text);
   }, [updateField]);
@@ -263,6 +329,7 @@ export default function useBuilder(id) {
     removeProject,
     setTemplate,
     applyImportedProjects,
+    applyImportedCv,
     applySuggestion,
     retrySave,
   };

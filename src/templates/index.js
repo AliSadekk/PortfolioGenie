@@ -39,18 +39,22 @@ export function buildPreviewHtml(files) {
   const css = files['style.css'] || '';
   const js = files['script.js'] || '';
 
-  const safeCss = css.replace(/<\/style/gi, '<\\/style');
+  const safeCss = css.replace(/<\/style/gi, '\\3c /style');
   const safeJs = js.replace(/<\/script/gi, '<\\/script');
 
   html = html.replace(
-    /<link rel="stylesheet" href="\.\/style\.css">/i,
-    `<style>${safeCss}</style>`
+    /<link\s+rel="stylesheet"\s+href="\.\/style\.css"\s*\/?>/i,
+    () => `<style>\n${safeCss}\n</style>`
   );
 
   html = html.replace(
-    /<script src="\.\/script\.js" defer><\/script>/i,
-    `<script defer>${safeJs}</script>`
+    /<script\s+src="\.\/script\.js"(?:\s+defer)?\s*><\/script>/i,
+    () => (safeJs.trim() ? `<script>\n${safeJs}\n</script>` : '')
   );
 
   return html;
+}
+
+export function buildSingleHtml(data = {}) {
+  return buildPreviewHtml(renderTemplate(data));
 }
