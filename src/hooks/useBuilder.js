@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { getPortfolio, updatePortfolio, setPortfolioPublished, emptyPortfolio } from '../lib/portfolios';
+import { getPortfolio, updatePortfolio, emptyPortfolio } from '../lib/portfolios';
 
 const MAX_SKILLS = 30;
 const MAX_PROJECTS = 20;
@@ -8,7 +8,6 @@ export default function useBuilder(id) {
   const [data, setData] = useState(null);
   const [title, setTitle] = useState('Untitled');
   const [template, setTemplateState] = useState('template1');
-  const [isPublished, setIsPublished] = useState(false);
   const [status, setStatus] = useState('saved');
   const [loadError, setLoadError] = useState(null);
   const [loadingData, setLoadingData] = useState(true);
@@ -40,7 +39,6 @@ export default function useBuilder(id) {
         setData(merged);
         setTitle(row.title || 'Untitled');
         setTemplateState(row.template || 'template1');
-        setIsPublished(Boolean(row.is_published));
 
         latestDataRef.current = merged;
         latestTitleRef.current = row.title || 'Untitled';
@@ -316,18 +314,10 @@ export default function useBuilder(id) {
     performSave(latestDataRef.current, latestTitleRef.current, latestTemplateRef.current, seq, 1);
   }, [performSave]);
 
-  const setPublished = useCallback(async (nextPublished) => {
-    const updated = await setPortfolioPublished(id, nextPublished);
-    const resolved = Boolean(updated?.is_published ?? nextPublished);
-    setIsPublished(resolved);
-    return resolved;
-  }, [id]);
-
   return {
     data,
     title,
     template,
-    isPublished,
     status,
     loadError,
     loadingData,
@@ -338,7 +328,6 @@ export default function useBuilder(id) {
     updateProject,
     removeProject,
     setTemplate,
-    setPublished,
     applyImportedProjects,
     applyImportedCv,
     applySuggestion,

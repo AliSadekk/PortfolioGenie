@@ -10,7 +10,7 @@ export default function TemplateStep({ currentTemplate, setTemplate }) {
       <div>
         <h2 className="text-xl font-serif font-semibold">Template</h2>
         <p className="text-sm text-muted mt-1">
-          Choose a visual style for your portfolio website. The live preview updates instantly.
+          Choose a visual style for your portfolio website.
         </p>
       </div>
 

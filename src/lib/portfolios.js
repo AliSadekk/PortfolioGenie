@@ -44,32 +44,20 @@ export async function listPortfolios() {
   if (!isSupabaseConfigured) {
     return readLocalPortfolios()
       .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at))
-      .map(({ id, title, template, is_published, updated_at }) => ({
+      .map(({ id, title, template, updated_at }) => ({
         id,
         title,
         template,
-        is_published: Boolean(is_published),
         updated_at,
       }));
   }
 
   const { data, error } = await supabase
     .from('portfolios')
-    .select('id, title, template, is_published, updated_at')
+    .select('id, title, template, updated_at')
     .order('updated_at', { ascending: false });
 
   if (error) {
-    // Graceful fallback if 003_publish_portfolio.sql hasn't been applied yet
-    if (error.message && error.message.includes('is_published')) {
-      const fallback = await supabase
-        .from('portfolios')
-        .select('id, title, template, updated_at')
-        .order('updated_at', { ascending: false });
-      if (fallback.error) {
-        throw new Error('Failed to load portfolios: ' + fallback.error.message);
-      }
-      return (fallback.data || []).map((row) => ({ ...row, is_published: false }));
-    }
     throw new Error('Failed to load portfolios: ' + error.message);
   }
   return data || [];
@@ -86,7 +74,6 @@ export async function createPortfolio(title = 'Untitled') {
       title,
       template: empty.template,
       data: empty,
-      is_published: false,
       created_at: now,
       updated_at: now,
     };
@@ -148,7 +135,6 @@ export async function createPortfolioWithData(imported) {
       title,
       template: nextData.template,
       data: nextData,
-      is_published: false,
       created_at: now,
       updated_at: now,
     };
@@ -259,7 +245,6 @@ export async function clonePortfolio(id) {
       title: newTitle,
       template: original.template || 'template1',
       data: clonedData,
-      is_published: false,
       created_at: now,
       updated_at: now,
     };
@@ -280,69 +265,6 @@ export async function clonePortfolio(id) {
 
   if (error) {
     throw new Error('Failed to clone portfolio: ' + error.message);
-  }
-  return data;
-}
-
-export async function setPortfolioPublished(id, isPublished) {
-  const nextPublished = Boolean(isPublished);
-
-  if (!isSupabaseConfigured) {
-    const rows = readLocalPortfolios();
-    const idx = rows.findIndex((p) => p.id === id);
-    if (idx === -1) {
-      throw new Error('Portfolio not found');
-    }
-    const updated = {
-      ...rows[idx],
-      is_published: nextPublished,
-      updated_at: new Date().toISOString(),
-    };
-    rows[idx] = updated;
-    writeLocalPortfolios(rows);
-    return updated;
-  }
-
-  const { data, error } = await supabase
-    .from('portfolios')
-    .update({ is_published: nextPublished })
-    .eq('id', id)
-    .select('id, is_published, updated_at')
-    .single();
-
-  if (error) {
-    if (error.message && (error.message.includes('is_published') || error.message.includes('schema cache'))) {
-      throw new Error(
-        'Database migration required: run supabase/migrations/003_publish_portfolio.sql in Supabase SQL Editor to enable publishing.'
-      );
-    }
-    throw new Error('Failed to update publish status: ' + error.message);
-  }
-  return data;
-}
-
-export async function getPublishedPortfolio(id) {
-  if (!id || typeof id !== 'string') {
-    throw new Error('Portfolio not found or is not published.');
-  }
-
-  if (!isSupabaseConfigured) {
-    const found = readLocalPortfolios().find((p) => p.id === id && p.is_published);
-    if (!found) {
-      throw new Error('Portfolio not found or is not published.');
-    }
-    return found;
-  }
-
-  const { data, error } = await supabase
-    .from('portfolios')
-    .select('id, title, template, data, is_published, updated_at')
-    .eq('id', id)
-    .eq('is_published', true)
-    .single();
-
-  if (error || !data) {
-    throw new Error('Portfolio not found or is not published.');
   }
   return data;
 }
