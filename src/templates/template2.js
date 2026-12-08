@@ -70,15 +70,15 @@ export function renderTemplate2(data = {}) {
     </section>`
     : '';
 
+  const metaDescription = bio || `${fullName} — ${jobTitle}`;
+
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="${metaDescription}">
   <title>${fullName} — ${jobTitle}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
   <script src="./script.js" defer></script>
 </head>
@@ -117,6 +117,7 @@ export function renderTemplate2(data = {}) {
   const css = `*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
+  color-scheme: dark;
   --bg: #0b0f14;
   --surface: #121821;
   --surface-2: #18212d;
@@ -127,10 +128,14 @@ export function renderTemplate2(data = {}) {
   --accent-dim: rgba(52, 211, 153, 0.12);
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background: var(--bg);
   color: var(--ink);
-  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   line-height: 1.6;
   padding: 28px 16px;
 }
@@ -152,7 +157,7 @@ body {
   padding: 12px 16px;
   background: var(--surface-2);
   border-bottom: 1px solid var(--border);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 12px;
   color: var(--muted);
 }
@@ -170,7 +175,7 @@ body {
 }
 
 .cmd, .panel-head {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 13px;
   color: var(--muted);
   margin-bottom: 10px;
@@ -183,24 +188,28 @@ body {
 }
 
 h1 {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: clamp(28px, 4vw, 40px);
   font-weight: 700;
   letter-spacing: -0.02em;
   color: #ffffff;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .role {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   color: var(--accent);
   font-size: 15px;
   margin-top: 4px;
+  overflow-wrap: anywhere;
 }
 
 .bio {
   margin-top: 14px;
   color: var(--muted);
   max-width: 65ch;
+  overflow-wrap: anywhere;
 }
 
 .links {
@@ -211,7 +220,7 @@ h1 {
 }
 
 .cmd-link {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 13px;
   color: var(--accent);
   background: var(--accent-dim);
@@ -237,13 +246,14 @@ h1 {
 }
 
 .chip {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 12px;
   padding: 5px 10px;
   border-radius: 4px;
   background: var(--bg);
   border: 1px solid var(--border);
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .project-grid {
@@ -260,25 +270,29 @@ h1 {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  overflow-wrap: anywhere;
 }
 
 .card-top {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
 .card h3 {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 16px;
   color: #ffffff;
+  overflow-wrap: anywhere;
 }
 
 .card-links {
   display: flex;
+  flex-shrink: 0;
   gap: 10px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 12px;
 }
 
@@ -292,6 +306,7 @@ h1 {
 .card-desc {
   font-size: 14px;
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .tech-row {
@@ -303,23 +318,41 @@ h1 {
 }
 
 .tech-row li {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 11px;
   color: var(--accent);
   background: var(--accent-dim);
   padding: 2px 7px;
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
   border-radius: 3px;
 }
 
 .footer {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
   padding: 14px 28px;
   border-top: 1px solid var(--border);
   background: var(--surface-2);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   font-size: 12px;
   color: var(--muted);
+}
+
+@media (max-width: 520px) {
+  .content { padding: 24px 18px; }
+  .footer { padding: 14px 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }
 `;
 

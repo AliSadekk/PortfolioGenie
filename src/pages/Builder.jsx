@@ -13,7 +13,8 @@ import ExportStep from '../builder/ExportStep';
 import PreviewPanel from '../builder/PreviewPanel';
 import SaveStatus from '../builder/SaveStatus';
 import ImportGithubDialog from '../builder/ImportGithubDialog';
-import { ArrowLeft, Eye, Edit3 } from 'lucide-react';
+import ImportCvDialog from '../builder/ImportCvDialog';
+import { ArrowLeft, Eye, Edit3, FileUp } from 'lucide-react';
 
 const STEPS = ['profile', 'contacts', 'skills', 'projects', 'template', 'export'];
 const STEP_LABELS = {
@@ -35,6 +36,7 @@ export default function Builder() {
 
   const [mobileTab, setMobileTab] = useState('edit'); // 'edit' | 'preview'
   const [githubOpen, setGithubOpen] = useState(false);
+  const [cvImportOpen, setCvImportOpen] = useState(false);
   const [stepError, setStepError] = useState('');
 
   const builder = useBuilder(id);
@@ -42,6 +44,7 @@ export default function Builder() {
     data,
     title,
     template,
+    isPublished,
     status,
     loadError,
     loadingData,
@@ -52,7 +55,9 @@ export default function Builder() {
     updateProject,
     removeProject,
     setTemplate,
+    setPublished,
     applyImportedProjects,
+    applyImportedCv,
     retrySave,
   } = builder;
 
@@ -125,7 +130,13 @@ export default function Builder() {
   const renderCurrentStep = () => {
     switch (currentStep) {
       case 'profile':
-        return <ProfileStep data={data} updateField={updateField} />;
+        return (
+          <ProfileStep
+            data={data}
+            updateField={updateField}
+            onOpenCvImport={() => setCvImportOpen(true)}
+          />
+        );
       case 'contacts':
         return <ContactsStep data={data} updateField={updateField} />;
       case 'skills':
@@ -154,7 +165,14 @@ export default function Builder() {
           />
         );
       case 'export':
-        return <ExportStep data={data} />;
+        return (
+          <ExportStep
+            portfolioId={id}
+            data={data}
+            isPublished={isPublished}
+            onPublishedChange={setPublished}
+          />
+        );
       default:
         return <ProfileStep data={data} updateField={updateField} />;
     }
@@ -183,6 +201,16 @@ export default function Builder() {
           </div>
 
           <div className="flex items-center gap-3">
+            <Button
+              variant="secondary"
+              onClick={() => setCvImportOpen(true)}
+              className="hidden sm:inline-flex text-xs px-2.5 py-1.5"
+              title="Upload a CV to extract your portfolio data"
+            >
+              <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
+              Import CV
+            </Button>
+
             {/* Mobile View Toggle */}
             <div className="flex lg:hidden border border-line rounded-[2px] overflow-hidden">
               <button
@@ -283,6 +311,12 @@ export default function Builder() {
         onClose={() => setGithubOpen(false)}
         projects={data?.projects || []}
         applyImportedProjects={applyImportedProjects}
+      />
+
+      <ImportCvDialog
+        open={cvImportOpen}
+        onClose={() => setCvImportOpen(false)}
+        applyImportedCv={applyImportedCv}
       />
     </div>
   );

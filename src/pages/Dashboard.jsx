@@ -11,7 +11,7 @@ import Button from '../components/Button';
 import Spinner from '../components/Spinner';
 import ErrorMessage from '../components/ErrorMessage';
 import DeleteDialog from '../builder/DeleteDialog';
-import { Plus, Copy, Trash2, FileText, ArrowUpRight, FolderKanban } from 'lucide-react';
+import { Plus, Copy, Trash2, FileText, ArrowUpRight, FolderKanban, Globe } from 'lucide-react';
 
 /**
  * Dashboard — My Portfolios
@@ -167,10 +167,16 @@ export default function Dashboard() {
                     </p>
                     <ArrowUpRight className="h-4 w-4 text-muted group-hover:text-brand shrink-0 mt-1 transition-colors" aria-hidden="true" />
                   </div>
-                  <div className="flex items-center gap-2 mt-2">
+                  <div className="flex items-center flex-wrap gap-2 mt-2">
                     <span className="inline-block px-2 py-0.5 text-[11px] font-mono uppercase tracking-wider rounded-[3px] bg-brand/10 text-brand">
                       {p.template || 'template1'}
                     </span>
+                    {p.is_published && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-mono uppercase tracking-wider rounded-[3px] bg-emerald-500/10 text-emerald-700 border border-emerald-500/25">
+                        <Globe className="h-3 w-3" aria-hidden="true" />
+                        Live
+                      </span>
+                    )}
                     <span className="text-xs text-muted font-mono">
                       {new Date(p.updated_at).toLocaleDateString('en-GB', {
                         day: 'numeric',
@@ -181,15 +187,29 @@ export default function Dashboard() {
                   </div>
                 </button>
                 <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-line/70 bg-paper/40 rounded-b-[6px]">
-                  <Button
-                    variant="secondary"
-                    className="text-xs px-2.5 py-1 h-7 rounded-[4px]"
-                    onClick={() => handleClone(p.id)}
-                    title="Duplicate portfolio"
-                  >
-                    <Copy className="h-3 w-3" aria-hidden="true" />
-                    Clone
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      className="text-xs px-2.5 py-1 h-7 rounded-[4px]"
+                      onClick={() => handleClone(p.id)}
+                      title="Duplicate portfolio"
+                    >
+                      <Copy className="h-3 w-3" aria-hidden="true" />
+                      Clone
+                    </Button>
+                    {p.is_published && (
+                      <a
+                        href={`/p/${p.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-mono px-2.5 py-1 h-7 rounded-[4px] border border-brand/30 text-brand hover:bg-brand hover:text-paper transition-colors"
+                        title="Open live published link"
+                      >
+                        <Globe className="h-3 w-3" aria-hidden="true" />
+                        Live
+                      </a>
+                    )}
+                  </div>
                   <Button
                     variant="danger"
                     className="text-xs px-2.5 py-1 h-7 rounded-[4px]"
