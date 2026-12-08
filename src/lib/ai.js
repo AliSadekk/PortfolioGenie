@@ -16,8 +16,8 @@ async function invokeAiFunction(fnName, body) {
       } catch {
         // Ignore invalid JSON body
       }
-      if (parsed?.error?.message) {
-        throw new Error(parsed.error.message);
+      if (parsed?.error?.message || parsed?.message) {
+        throw new Error(parsed.error?.message || parsed.message);
       }
       if (response.status === 401) {
         throw new Error('Your session has expired. Sign in again to use AI.');
@@ -26,8 +26,8 @@ async function invokeAiFunction(fnName, body) {
     throw new Error('Could not reach the AI service. Your original text was kept.');
   }
 
-  if (data?.error?.message) {
-    throw new Error(data.error.message);
+  if (data?.error?.message || data?.message) {
+    throw new Error(data.error?.message || data.message);
   }
 
   if (!data?.suggestion || typeof data.suggestion !== 'string') {

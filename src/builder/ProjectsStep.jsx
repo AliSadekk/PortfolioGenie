@@ -4,7 +4,9 @@ import Textarea from '../components/Textarea';
 import Label from '../components/Label';
 import Button from '../components/Button';
 import ErrorMessage from '../components/ErrorMessage';
+import EmptyState from '../components/EmptyState';
 import { Plus, Trash2, ChevronDown, ChevronUp, GitBranch, Sparkles } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 
 const MAX_PROJECTS = 20;
 
@@ -18,6 +20,8 @@ export default function ProjectsStep({
 }) {
   const [expandedIndex, setExpandedIndex] = useState(projects.length > 0 ? 0 : null);
   const [urlErrors, setUrlErrors] = useState({});
+  const [aiIndex, setAiIndex] = useState(null);
+  const [aiErrors, setAiErrors] = useState({});
 
   const validateUrl = (index, field, value) => {
     const key = `${index}-${field}`;
@@ -48,6 +52,42 @@ export default function ProjectsStep({
       .filter(Boolean)
       .slice(0, 12);
     updateProject(index, { techStack: list });
+  };
+
+  const handleAiSuggest = async (index) => {
+    const proj = projects[index] || {};
+    const tech = Array.isArray(proj.techStack) ? proj.techStack.join(', ') : '';
+    const seed = [proj.name, tech ? 'Tech stack: ' + tech : '', proj.description]
+      .filter(Boolean)
+      .join('. ')
+      .trim();
+
+    if (!seed) {
+      setAiErrors((prev) => ({ ...prev, [index]: 'Add a project name first, then let the AI write from it.' }));
+      return;
+    }
+
+    setAiIndex(index);
+    setAiErrors((prev) => ({ ...prev, [index]: '' }));
+
+    try {
+      const { data, error } = await supabase.functions.invoke('ai-enhance', {
+        body: { description: seed.slice(0, 500) },
+      });
+
+      if (error) {
+        throw new Error('The AI could not write a suggestion. Try again in a moment.');
+      }
+
+      const suggestion = data && data.suggestion ? String(data.suggestion) : '';
+      if (!suggestion) throw new Error('The AI came back empty. Try again.');
+
+      updateProject(index, { description: suggestion.slice(0, 500) });
+    } catch (err) {
+      setAiErrors((prev) => ({ ...prev, [index]: err.message || 'Something went wrong.' }));
+    } finally {
+      setAiIndex(null);
+    }
   };
 
   return (
@@ -81,13 +121,17 @@ export default function ProjectsStep({
       <p className="text-xs text-muted font-mono">{projects.length}/{MAX_PROJECTS} projects</p>
 
       {projects.length === 0 ? (
-        <div className="border border-dashed border-line p-8 text-center rounded-[2px]">
-          <p className="text-sm text-muted">No projects added yet.</p>
-          <Button variant="secondary" onClick={handleAddProject} className="mt-4 text-xs">
-            <Plus className="h-3.5 w-3.5" />
-            Add your first project
-          </Button>
-        </div>
+        <EmptyState
+          icon={GitBranch}
+          title="No projects added yet."
+          description="Add a project by hand or import your public repositories from GitHub."
+          action={
+            <Button variant="secondary" onClick={handleAddProject} className="text-xs">
+              <Plus className="h-3.5 w-3.5" />
+              Add your first project
+            </Button>
+          }
+        />
       ) : (
         <div className="space-y-4">
           {projects.map((proj, i) => {
@@ -153,6 +197,18 @@ export default function ProjectsStep({
                       <p className="text-xs text-muted mt-1 text-right font-mono">
                         {(proj.description || '').length}/500
                       </p>
+                      <div className="flex items-center justify-between mt-2 gap-2">
+                        <Button
+                          variant="secondary"
+                          className="text-xs"
+                          onClick={() => handleAiSuggest(i)}
+                          disabled={aiIndex === i}
+                        >
+                          <Sparkles className="h-3.5 w-3.5" />
+                          {aiIndex === i ? 'Writing...' : 'Suggest with AI'}
+                        </Button>
+                        <ErrorMessage>{aiErrors[i]}</ErrorMessage>
+                      </div>
                     </div>
 
                     <div>

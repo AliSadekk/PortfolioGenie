@@ -1,0 +1,4 @@
+project_id = "kdfrugkmernrwyepswbp"
+
+[functions.github-import]
+verify_jwt = true

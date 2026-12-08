@@ -10,6 +10,7 @@ import Input from '../components/Input';
 import Textarea from '../components/Textarea';
 import Label from '../components/Label';
 import Spinner from '../components/Spinner';
+import EmptyState from '../components/EmptyState';
 import ErrorMessage from '../components/ErrorMessage';
 import { GitBranch, RotateCcw, Star, X } from 'lucide-react';
 import { importGithubRepos, parseGithubUsername, repoToProject } from '../lib/github';
@@ -188,9 +189,10 @@ export default function ImportGithubDialog({ open, onClose, projects = [], apply
           )}
 
           {state === 'loaded' && rows.length === 0 && (
-            <p className="text-sm text-muted">
-              This account has no public repositories to import (forks are not included).
-            </p>
+            <EmptyState
+              title="No repositories to import."
+              description="This account has no public repositories (forks are not included)."
+            />
           )}
 
           {state === 'loaded' && rows.length > 0 && (

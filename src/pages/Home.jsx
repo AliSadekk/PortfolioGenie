@@ -5,6 +5,7 @@ import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import ErrorMessage from '../components/ErrorMessage';
 import ImportCvDialog from '../builder/ImportCvDialog';
+import useAuth from '../hooks/useAuth';
 import { createPortfolio, createPortfolioWithData, listPortfolios } from '../lib/portfolios';
 
 const FEATURES = [
@@ -15,18 +16,24 @@ const FEATURES = [
 
 export default function Home() {
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const [creating, setCreating] = useState(false);
   const [recent, setRecent] = useState([]);
   const [cvImportOpen, setCvImportOpen] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (!isAuthenticated) return undefined;
     let cancelled = false;
     listPortfolios().then((rows) => { if (!cancelled) setRecent((rows || []).slice(0, 3)); }).catch(() => {});
     return () => { cancelled = true; };
-  }, []);
+  }, [isAuthenticated]);
 
   const create = async () => {
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: '/dashboard' } });
+      return;
+    }
     if (creating) return;
     setError('');
     setCreating(true);
@@ -115,7 +122,7 @@ export default function Home() {
           </div>
         </section>
 
-        {recent.length > 0 && <section className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6"><div className="flex items-center justify-between gap-4"><div><p className="text-xs font-mono uppercase tracking-widest text-brand">Continue creating</p><h2 className="mt-2 font-serif text-2xl font-bold">Recent portfolios</h2></div><Link to="/dashboard" className="text-sm font-mono text-brand hover:underline">See all</Link></div><div className="mt-6 grid gap-3 sm:grid-cols-3">{recent.map((p) => <Link key={p.id} to={`/builder/${p.id}`} className="group rounded-[6px] border border-line bg-white/60 p-4 transition-colors hover:border-brand/50 hover:bg-white"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate font-serif text-lg font-semibold group-hover:text-brand">{p.title || 'Untitled'}</p><p className="mt-1 text-xs font-mono text-muted">Updated {new Date(p.updated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p></div><ArrowRight className="mt-1 h-4 w-4 shrink-0 text-muted group-hover:text-brand" /></div></Link>)}</div></section>}
+        {isAuthenticated && recent.length > 0 && <section className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6"><div className="flex items-center justify-between gap-4"><div><p className="text-xs font-mono uppercase tracking-widest text-brand">Continue creating</p><h2 className="mt-2 font-serif text-2xl font-bold">Recent portfolios</h2></div><Link to="/dashboard" className="text-sm font-mono text-brand hover:underline">See all</Link></div><div className="mt-6 grid gap-3 sm:grid-cols-3">{recent.map((p) => <Link key={p.id} to={`/builder/${p.id}`} className="group rounded-[6px] border border-line bg-white/60 p-4 transition-colors hover:border-brand/50 hover:bg-white"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate font-serif text-lg font-semibold group-hover:text-brand">{p.title || 'Untitled'}</p><p className="mt-1 text-xs font-mono text-muted">Updated {new Date(p.updated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p></div><ArrowRight className="mt-1 h-4 w-4 shrink-0 text-muted group-hover:text-brand" /></div></Link>)}</div></section>}
       </main>
       <ImportCvDialog open={cvImportOpen} onClose={() => setCvImportOpen(false)} applyImportedCv={createFromCv} />
     </div>
