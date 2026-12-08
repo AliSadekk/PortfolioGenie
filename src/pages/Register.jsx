@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Button from '../components/Button';
 import Input from '../components/Input';
@@ -9,12 +9,19 @@ import useAuth from '../hooks/useAuth';
 
 export default function Register() {
   const navigate = useNavigate();
-  const { signUp } = useAuth();
+  const location = useLocation();
+  const { signUp, isAuthenticated, loading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const destination = location.state?.from || '/dashboard';
+
+  if (!loading && isAuthenticated) {
+    return <Navigate to={destination} replace />;
+  }
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -26,7 +33,7 @@ export default function Register() {
     setSubmitting(true);
     try {
       await signUp(email.trim(), password);
-      navigate('/dashboard', { replace: true });
+      navigate(destination, { replace: true });
     } catch (err) {
       setError(err.message || 'Unable to create account.');
     } finally {
@@ -62,7 +69,7 @@ export default function Register() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 required
-                minLength={6}
+                minLength={8}
               />
             </div>
             <div>
@@ -74,7 +81,7 @@ export default function Register() {
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
                 required
-                minLength={6}
+                minLength={8}
               />
             </div>
             <ErrorMessage>{error}</ErrorMessage>
@@ -84,7 +91,7 @@ export default function Register() {
           </div>
           <p className="mt-5 text-sm text-muted text-center">
             Already have an account?{' '}
-            <Link to="/login" className="font-medium text-brand hover:underline">
+            <Link to="/login" state={location.state} className="font-medium text-brand hover:underline">
               Sign in
             </Link>
           </p>

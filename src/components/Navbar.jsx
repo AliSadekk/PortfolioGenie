@@ -13,7 +13,7 @@ const NAV_ITEMS = [
 
 export default function Navbar() {
   const navigate = useNavigate();
-  const { user, signOut } = useAuth();
+  const { user, isAuthenticated, signOut } = useAuth();
   const [creating, setCreating] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -29,6 +29,11 @@ export default function Navbar() {
   }, []);
 
   const handleNewPortfolio = async () => {
+    if (!isAuthenticated) {
+      closeMenu();
+      navigate('/login', { state: { from: '/dashboard' } });
+      return;
+    }
     if (creating) return;
     setCreating(true);
     try {
