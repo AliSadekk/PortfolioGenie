@@ -1,116 +1,81 @@
 
-import { escapeHtml, safeUrl } from "./escape.js";
+import { escapeHtml } from './escape.js';
+import { normalizePortfolioData } from './normalize.js';
 
+/**
+ * Template 1 — Editorial (Warm Paper + Serif Headings)
+ * Returns { 'index.html', 'style.css', 'script.js' }
+ */
 export function renderTemplate1(data = {}) {
-  const profile = data.profile ?? {};
+  const { fullName, jobTitle, bio, email, github, linkedin, skills, projects } =
+    normalizePortfolioData(data);
 
-  // Profile information
-  const fullName = escapeHtml(profile.fullName || "Your Name");
-  const jobTitle = escapeHtml(profile.jobTitle || "Your Profession");
-  const bio = escapeHtml(profile.bio || "");
-
-  // Profile links
-  const email = safeUrl(
-    profile.email ? `mailto:${profile.email}` : ""
-  );
-  const github = safeUrl(profile.github || "");
-  const linkedin = safeUrl(profile.linkedin || "");
-
-  // Skills and projects
-  const skills = Array.isArray(data.skills) ? data.skills : [];
-  const projects = Array.isArray(data.projects) ? data.projects : [];
+  const metaDescription = bio || `${fullName} — ${jobTitle}`;
 
   // Render skills
   const skillsHtml = skills
-    .filter((skill) => typeof skill === "string" && skill.trim())
-    .map((skill) => `<li>${escapeHtml(skill)}</li>`)
-    .join("");
+    .map((skill) => `<li>${skill}</li>`)
+    .join('');
 
   // Render projects
   const projectsHtml = projects
-    .filter(
-      (project) =>
-        project &&
-        typeof project === "object" &&
-        !Array.isArray(project)
-    )
     .map((project) => {
-      const name = escapeHtml(project.name || "Untitled Project");
-      const description = escapeHtml(project.description || "");
-
-      // Project technologies
-      const techStack = Array.isArray(project.techStack)
-        ? project.techStack
-            .filter(
-              (tech) => typeof tech === "string" && tech.trim()
-            )
-            .map((tech) => escapeHtml(tech))
-        : [];
-
-      const techStackHtml = techStack.length
-        ? `<ul class="project-tech">${techStack
+      const techStackHtml = project.techStack.length
+        ? `<ul class="project-tech">${project.techStack
             .map((tech) => `<li>${tech}</li>`)
-            .join("")}</ul>`
-        : "";
-
-      // Project links
-      const repoUrl = safeUrl(project.repoUrl || "");
-      const liveUrl = safeUrl(project.liveUrl || "");
+            .join('')}</ul>`
+        : '';
 
       return `
         <article class="project">
-          <h3>${name}</h3>
+          <h3>${project.name}</h3>
 
-          ${description ? `<p>${description}</p>` : ""}
+          ${project.description ? `<p>${project.description}</p>` : ''}
 
           ${techStackHtml}
 
           ${
-            repoUrl || liveUrl
+            project.repoUrl || project.liveUrl
               ? `
             <div class="project-links">
               ${
-                repoUrl
-                  ? `<a href="${escapeHtml(repoUrl)}" target="_blank" rel="noopener noreferrer">Source code</a>`
-                  : ""
+                project.repoUrl
+                  ? `<a href="${escapeHtml(project.repoUrl)}" target="_blank" rel="noopener noreferrer">Source code</a>`
+                  : ''
               }
               ${
-                liveUrl
-                  ? `<a href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener noreferrer">Live demo</a>`
-                  : ""
+                project.liveUrl
+                  ? `<a href="${escapeHtml(project.liveUrl)}" target="_blank" rel="noopener noreferrer">Live demo</a>`
+                  : ''
               }
             </div>
           `
-              : ""
+              : ''
           }
         </article>
       `;
     })
-    .join("");
+    .join('');
 
   // Render profile links only when available
   const profileLinksHtml =
     email || github || linkedin
       ? `
         <div class="profile-links">
-          ${
-            email
-              ? `<a href="${escapeHtml(email)}">Email</a>`
-              : ""
-          }
+          ${email ? `<a href="${escapeHtml(email)}">Email</a>` : ''}
           ${
             github
               ? `<a href="${escapeHtml(github)}" target="_blank" rel="noopener noreferrer">GitHub</a>`
-              : ""
+              : ''
           }
           ${
             linkedin
               ? `<a href="${escapeHtml(linkedin)}" target="_blank" rel="noopener noreferrer">LinkedIn</a>`
-              : ""
+              : ''
           }
         </div>
       `
-      : "";
+      : '';
 
   // HTML document
   const html = `<!DOCTYPE html>
@@ -118,7 +83,7 @@ export function renderTemplate1(data = {}) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="${bio}">
+  <meta name="description" content="${metaDescription}">
   <title>${fullName} — ${jobTitle}</title>
   <link rel="stylesheet" href="./style.css">
   <script src="./script.js" defer></script>
@@ -135,7 +100,7 @@ export function renderTemplate1(data = {}) {
       <h1 id="intro-title">${fullName}</h1>
       <p class="job-title">${jobTitle}</p>
 
-      ${bio ? `<p class="bio">${bio}</p>` : ""}
+      ${bio ? `<p class="bio">${bio}</p>` : ''}
 
       ${profileLinksHtml}
     </section>
@@ -148,7 +113,7 @@ export function renderTemplate1(data = {}) {
       <ul class="skills-list">${skillsHtml}</ul>
     </section>
     `
-        : ""
+        : ''
     }
 
     ${
@@ -159,7 +124,7 @@ export function renderTemplate1(data = {}) {
       <div class="projects-list">${projectsHtml}</div>
     </section>
     `
-        : ""
+        : ''
     }
   </main>
 
@@ -193,8 +158,16 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   line-height: 1.7;
+}
+
+h1, h2, h3, .site-name {
+  font-family: Georgia, 'Times New Roman', Times, serif;
+}
+
+h1, h2 {
+  text-wrap: balance;
 }
 
 .site-header,
@@ -209,12 +182,14 @@ main,
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 16px;
   border-bottom: 1px solid var(--border);
 }
 
 .site-name {
   color: var(--ink);
+  font-size: 1.125rem;
   font-weight: 700;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -237,26 +212,30 @@ h1 {
   margin: 12px 0;
   font-size: clamp(2.5rem, 8vw, 4.5rem);
   line-height: 1.08;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
 
 .job-title {
+  margin: 8px 0 0;
   color: var(--brand);
   font-size: 1.25rem;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .bio {
+  margin: 16px 0 0;
   max-width: 600px;
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .profile-links {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  margin-top: 20px;
+  margin-top: 22px;
 }
 
 .profile-links a,
@@ -264,6 +243,12 @@ h1 {
   color: var(--brand);
   font-weight: 700;
   text-underline-offset: 4px;
+  transition: color 0.15s ease;
+}
+
+.profile-links a:hover,
+.project-links a:hover {
+  color: var(--accent);
 }
 
 .content-section {
@@ -310,6 +295,7 @@ h2 {
 }
 
 .project p {
+  margin: 8px 0 0;
   color: var(--muted);
 }
 
@@ -334,6 +320,7 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   gap: 18px;
+  margin-top: 12px;
 }
 
 a:focus-visible {
@@ -367,9 +354,13 @@ a:focus-visible {
 }
 `;
 
+  const js = `document.addEventListener('DOMContentLoaded', () => {
+  document.documentElement.dataset.theme = 'editorial';
+});`;
+
   return {
-    "index.html": html,
-    "style.css": css,
-    "script.js": "",
+    'index.html': html,
+    'style.css': css,
+    'script.js': js,
   };
 }

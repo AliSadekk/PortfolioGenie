@@ -82,15 +82,15 @@ export function renderTemplate3(data = {}) {
     </section>`
     : '';
 
+  const metaDescription = bio || `${fullName} — ${jobTitle}`;
+
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="${metaDescription}">
   <title>${fullName} — ${jobTitle}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
   <script src="./script.js" defer></script>
 </head>
@@ -126,6 +126,7 @@ export function renderTemplate3(data = {}) {
   const css = `*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
+  color-scheme: light;
   --bg: #ffffff;
   --surface: #f8fafc;
   --border: #e2e8f0;
@@ -135,10 +136,14 @@ export function renderTemplate3(data = {}) {
   --accent-soft: #eef2ff;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background: var(--bg);
   color: var(--ink);
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   line-height: 1.65;
 }
 
@@ -158,22 +163,26 @@ body {
 }
 
 .topbar-inner {
-  height: 60px;
+  min-height: 60px;
+  padding-block: 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 12px 16px;
 }
 
 .brand {
   font-weight: 700;
   font-size: 15px;
   letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
 }
 
 .nav {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 18px;
   font-size: 14px;
 }
@@ -213,12 +222,15 @@ h1 {
   line-height: 1.1;
   letter-spacing: -0.03em;
   margin-bottom: 16px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .lead {
   font-size: 18px;
   color: var(--muted);
   max-width: 62ch;
+  overflow-wrap: anywhere;
 }
 
 .hero-actions {
@@ -237,7 +249,10 @@ h1 {
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
+  transition: filter 0.15s ease;
 }
+
+.btn-primary:hover { filter: brightness(0.92); }
 
 .btn-ghost {
   display: inline-block;
@@ -249,11 +264,15 @@ h1 {
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
+  transition: border-color 0.15s ease;
 }
+
+.btn-ghost:hover { border-color: var(--ink); }
 
 .section {
   padding: 52px 0;
   border-bottom: 1px solid var(--border);
+  scroll-margin-top: 76px;
 }
 
 .section-title {
@@ -277,6 +296,7 @@ h1 {
   border: 1px solid var(--border);
   font-size: 14px;
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .bento-grid {
@@ -293,6 +313,7 @@ h1 {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  overflow-wrap: anywhere;
 }
 
 .project-card h3 {
@@ -325,6 +346,7 @@ h1 {
 .actions {
   margin-top: auto;
   display: flex;
+  flex-wrap: wrap;
   gap: 14px;
   font-size: 13px;
   font-weight: 600;
@@ -337,6 +359,12 @@ h1 {
 
 .actions a:hover { text-decoration: underline; }
 
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
 .footer {
   padding: 28px 0;
   color: var(--muted);
@@ -346,7 +374,12 @@ h1 {
 .footer-inner {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }
 `;
 

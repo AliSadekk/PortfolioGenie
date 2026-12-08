@@ -1,18 +1,28 @@
 import Input from '../components/Input';
 import Textarea from '../components/Textarea';
 import Label from '../components/Label';
+import Button from '../components/Button';
+import { FileUp } from 'lucide-react';
 
 const MAX_NAME = 80;
 const MAX_BIO = 1000;
 
-export default function ProfileStep({ data, updateField }) {
+export default function ProfileStep({ data, updateField, onOpenCvImport }) {
   const profile = data?.profile || {};
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-serif font-semibold">Profile</h2>
-        <p className="text-sm text-muted mt-1">Start with your basic professional introduction.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-serif font-semibold">Profile</h2>
+          <p className="text-sm text-muted mt-1">Start with your basic professional introduction.</p>
+        </div>
+        {onOpenCvImport && (
+          <Button variant="secondary" onClick={onOpenCvImport} className="text-xs shrink-0">
+            <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
+            Upload CV to auto-fill
+          </Button>
+        )}
       </div>
 
       <div>
