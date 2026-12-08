@@ -12,9 +12,9 @@ import Label from '../components/Label';
 import Spinner from '../components/Spinner';
 import EmptyState from '../components/EmptyState';
 import ErrorMessage from '../components/ErrorMessage';
-import { GitBranch, RotateCcw, Star, X } from 'lucide-react';
 import { importGithubRepos, parseGithubUsername, repoToProject } from '../lib/github';
-
+import { GitBranch, RotateCcw, Sparkles, Star, X } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 const MAX_PROJECTS = 20;
 
 const ERROR_MESSAGES = {
@@ -36,6 +36,8 @@ export default function ImportGithubDialog({ open, onClose, projects = [], apply
   const [state, setState] = useState('idle'); // 'idle' | 'loading' | 'loaded' | 'error'
   const [errorCode, setErrorCode] = useState('');
   const [rows, setRows] = useState([]); // { repo, name, description, selected }
+  const [aiBusy, setAiBusy] = useState({});
+  const [aiErrors, setAiErrors] = useState({});
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -94,6 +96,36 @@ export default function ImportGithubDialog({ open, onClose, projects = [], apply
     setRows((prev) => prev.map((r) => (existingUrls.has(r.repo.repoUrl) ? r : { ...r, selected: next })));
   };
 
+ const suggestFor = async (row) => {
+    const url = row.repo.repoUrl;
+    const tech = [row.repo.language, ...(row.repo.topics || [])].filter(Boolean).join(', ');
+    const seed = [row.name, tech ? 'Tech stack: ' + tech : '', row.description]
+      .filter(Boolean)
+      .join('. ')
+      .trim();
+    if (!seed) return;
+    setAiBusy((prev) => ({ ...prev, [url]: true }));
+    setAiErrors((prev) => ({ ...prev, [url]: '' }));
+    try {
+      const { data, error } = await supabase.functions.invoke('ai-enhance', {
+        body: { description: seed.slice(0, 500) },
+      });
+      if (error) throw new Error('The AI could not write a suggestion. Try again in a moment.');
+      const suggestion = data && data.suggestion ? String(data.suggestion) : '';
+      if (!suggestion) throw new Error('The AI came back empty. Try again.');
+      updateRow(url, { description: suggestion.slice(0, 500) });
+    } catch (err) {
+      setAiErrors((prev) => ({ ...prev, [url]: err.message || 'Something went wrong.' }));
+    } finally {
+      setAiBusy((prev) => ({ ...prev, [url]: false }));
+    }
+  };
+
+  const suggestForAll = async () => {
+    for (const row of selectedRows) {
+      await suggestFor(row);
+    }
+  };
   const handleClose = () => {
     requestRef.current++; // drop any in-flight response
     onClose?.();
@@ -269,6 +301,18 @@ export default function ImportGithubDialog({ open, onClose, projects = [], apply
                                 <p className="text-xs text-muted mt-1 text-right font-mono">
                                   {row.description.length}/500
                                 </p>
+                                <div className="flex items-center justify-between mt-2 gap-2">
+                                  <Button
+                                    variant="secondary"
+                                    className="text-xs"
+                                    onClick={() => suggestFor(row)}
+                                    disabled={Boolean(aiBusy[repo.repoUrl])}
+                                  >
+                                    <Sparkles className="h-3.5 w-3.5" />
+                                    {aiBusy[repo.repoUrl] ? 'Writing...' : 'Suggest with AI'}
+                                  </Button>
+                                  <ErrorMessage>{aiErrors[repo.repoUrl]}</ErrorMessage>
+                                </div>
                               </div>
                             </div>
                           )}
@@ -289,6 +333,14 @@ export default function ImportGithubDialog({ open, onClose, projects = [], apply
               : `${selectedRows.length} selected · ${remaining} of ${MAX_PROJECTS} slots left`}
           </p>
           <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              onClick={suggestForAll}
+              disabled={selectedRows.length === 0 || Object.values(aiBusy).some(Boolean)}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Suggest for all selected
+            </Button>
             <Button variant="secondary" onClick={handleClose}>
               Cancel
             </Button>
