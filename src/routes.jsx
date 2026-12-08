@@ -1,20 +1,13 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import Home from './pages/Home';
 import Dashboard from './pages/Dashboard';
 import CvMaker from './pages/CvMaker';
 import Builder from './pages/Builder';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import NotFound from './pages/NotFound';
 import ProtectedRoute from './components/ProtectedRoute';
 
-/**
- * App Routes
- * /            → Home
- * /dashboard   → My Portfolios
- * /cv          → CV Maker
- * /builder/:id → Builder (multi-step form)
- * *            → redirect to /
- */
 export default function AppRoutes() {
   return (
     <Routes>
@@ -26,7 +19,7 @@ export default function AppRoutes() {
         <Route path="/cv" element={<CvMaker />} />
         <Route path="/builder/:id" element={<Builder />} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }
