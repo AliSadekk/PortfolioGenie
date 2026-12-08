@@ -32,7 +32,16 @@ function cacheClient() {
   if (!url || !key) return null;
   return createClient(url, key, { auth: { persistSession: false } });
 }
-
+async function requireUser(req: Request) {
+  const header = req.headers.get('Authorization') ?? '';
+  const jwt = header.replace(/^Bearer\s+/i, '').trim();
+  const url = Deno.env.get('SUPABASE_URL');
+  const anon = Deno.env.get('SUPABASE_ANON_KEY') ?? Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
+  if (!jwt || !url || !anon) return false;
+  const client = createClient(url, anon, { auth: { persistSession: false } });
+  const { data, error } = await client.auth.getUser(jwt);
+  return !error && !!data?.user;
+}
 // The cache is an optimisation: if it fails we log the reason (never a secret) and call GitHub.
 async function readCache(db: ReturnType<typeof cacheClient>, username: string) {
   if (!db) return null;
@@ -61,6 +70,9 @@ async function writeCache(db: ReturnType<typeof cacheClient>, username: string, 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
+  }
+  if (!(await requireUser(req))) {
+    return errorResponse('UNAUTHORIZED', 'Sign in to import your repositories.', 401);
   }
   if (req.method !== 'POST') {
     return errorResponse('BAD_REQUEST', 'Use POST.', 405);
