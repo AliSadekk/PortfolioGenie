@@ -6,3 +6,5 @@ create policy "Anyone can view published portfolios"
   on public.portfolios
   for select
   using (is_published = true);
+
+notify pgrst, 'reload schema';

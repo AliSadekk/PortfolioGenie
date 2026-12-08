@@ -311,6 +311,11 @@ export async function setPortfolioPublished(id, isPublished) {
     .single();
 
   if (error) {
+    if (error.message && (error.message.includes('is_published') || error.message.includes('schema cache'))) {
+      throw new Error(
+        'Database migration required: run supabase/migrations/003_publish_portfolio.sql in Supabase SQL Editor to enable publishing.'
+      );
+    }
     throw new Error('Failed to update publish status: ' + error.message);
   }
   return data;
