@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   listPortfolios,
   createPortfolio,
+  createPortfolioWithData,
   deletePortfolio,
   clonePortfolio,
 } from '../lib/portfolios';
@@ -11,7 +12,8 @@ import Button from '../components/Button';
 import Spinner from '../components/Spinner';
 import ErrorMessage from '../components/ErrorMessage';
 import DeleteDialog from '../builder/DeleteDialog';
-import { Plus, Copy, Trash2, FileText, ArrowUpRight, FolderKanban, Globe } from 'lucide-react';
+import ImportCvDialog from '../builder/ImportCvDialog';
+import { Plus, Copy, Trash2, FileText, ArrowUpRight, FolderKanban, Globe, FileUp } from 'lucide-react';
 
 /**
  * Dashboard — My Portfolios
@@ -24,6 +26,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
+  const [cvImportOpen, setCvImportOpen] = useState(false);
 
   // Delete dialog state
   const [deleteTarget, setDeleteTarget] = useState(null); // { id, title }
@@ -45,6 +48,20 @@ export default function Dashboard() {
     setCreating(true);
     try {
       const row = await createPortfolio('Untitled');
+      navigate(`/builder/${row.id}`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleCreateFromCv = async (cvPayload) => {
+    if (creating) return;
+    setError('');
+    setCreating(true);
+    try {
+      const row = await createPortfolioWithData(cvPayload);
       navigate(`/builder/${row.id}`);
     } catch (err) {
       setError(err.message);
@@ -94,7 +111,7 @@ export default function Dashboard() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Link
               to="/cv"
               className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-mono font-medium rounded-[4px] border border-line text-ink bg-white/60 hover:bg-white transition-colors"
@@ -102,6 +119,15 @@ export default function Dashboard() {
               <FileText className="h-4 w-4 text-brand" aria-hidden="true" />
               CV Maker
             </Link>
+            <Button
+              variant="secondary"
+              onClick={() => setCvImportOpen(true)}
+              disabled={creating}
+              className="rounded-[4px] bg-white/60 hover:bg-white"
+            >
+              <FileUp className="h-4 w-4 text-brand" aria-hidden="true" />
+              Upload CV
+            </Button>
             <Button
               variant="primary"
               onClick={handleNew}
@@ -137,6 +163,10 @@ export default function Dashboard() {
               <Button variant="primary" onClick={handleNew} disabled={creating} className="rounded-[4px]">
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 New portfolio
+              </Button>
+              <Button variant="secondary" onClick={() => setCvImportOpen(true)} disabled={creating} className="rounded-[4px]">
+                <FileUp className="h-4 w-4 text-brand" aria-hidden="true" />
+                Upload CV
               </Button>
               <Link
                 to="/cv"
@@ -231,6 +261,12 @@ export default function Dashboard() {
         title={deleteTarget?.title || ''}
         onConfirm={handleDeleteConfirm}
         onClose={() => setDeleteTarget(null)}
+      />
+
+      <ImportCvDialog
+        open={cvImportOpen}
+        onClose={() => setCvImportOpen(false)}
+        applyImportedCv={handleCreateFromCv}
       />
     </div>
   );

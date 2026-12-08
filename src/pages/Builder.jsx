@@ -14,6 +14,8 @@ import PreviewPanel from '../builder/PreviewPanel';
 import SaveStatus from '../builder/SaveStatus';
 import ImportGithubDialog from '../builder/ImportGithubDialog';
 import ImportCvDialog from '../builder/ImportCvDialog';
+import AiReviewDialog from '../builder/AiReviewDialog';
+import { generateAboutMe, enhanceProjectDescription } from '../lib/ai';
 import { ArrowLeft, Eye, Edit3, FileUp } from 'lucide-react';
 
 const STEPS = ['profile', 'contacts', 'skills', 'projects', 'template', 'export'];
@@ -37,6 +39,16 @@ export default function Builder() {
   const [mobileTab, setMobileTab] = useState('edit'); // 'edit' | 'preview'
   const [githubOpen, setGithubOpen] = useState(false);
   const [cvImportOpen, setCvImportOpen] = useState(false);
+  const [aiState, setAiState] = useState({
+    open: false,
+    title: '',
+    loading: false,
+    error: '',
+    originalText: '',
+    suggestion: '',
+    targetPath: '',
+    maxLength: 1000,
+  });
   const [stepError, setStepError] = useState('');
 
   const builder = useBuilder(id);
@@ -58,6 +70,7 @@ export default function Builder() {
     setPublished,
     applyImportedProjects,
     applyImportedCv,
+    applySuggestion,
     retrySave,
   } = builder;
 
@@ -127,6 +140,56 @@ export default function Builder() {
     }
   };
 
+  const handleGenerateAbout = async () => {
+    const original = data?.profile?.bio || '';
+    setAiState({
+      open: true,
+      title: 'Generate About Me with AI',
+      loading: true,
+      error: '',
+      originalText: original,
+      suggestion: '',
+      targetPath: 'profile.bio',
+      maxLength: 1000,
+    });
+    try {
+      const suggestion = await generateAboutMe({
+        fullName: data?.profile?.fullName || '',
+        jobTitle: data?.profile?.jobTitle || '',
+        bio: original,
+        skills: data?.skills || [],
+        projects: data?.projects || [],
+      });
+      setAiState((prev) => ({ ...prev, loading: false, suggestion }));
+    } catch (err) {
+      setAiState((prev) => ({ ...prev, loading: false, error: err?.message || 'AI request failed.' }));
+    }
+  };
+
+  const handleEnhanceProject = async (index, project) => {
+    const original = project?.description || '';
+    setAiState({
+      open: true,
+      title: `Improve "${project?.name || 'Project'}" with AI`,
+      loading: true,
+      error: '',
+      originalText: original,
+      suggestion: '',
+      targetPath: `projects.${index}.description`,
+      maxLength: 500,
+    });
+    try {
+      const suggestion = await enhanceProjectDescription({
+        projectName: project?.name || '',
+        description: original,
+        techStack: project?.techStack || [],
+      });
+      setAiState((prev) => ({ ...prev, loading: false, suggestion }));
+    } catch (err) {
+      setAiState((prev) => ({ ...prev, loading: false, error: err?.message || 'AI request failed.' }));
+    }
+  };
+
   const renderCurrentStep = () => {
     switch (currentStep) {
       case 'profile':
@@ -135,6 +198,7 @@ export default function Builder() {
             data={data}
             updateField={updateField}
             onOpenCvImport={() => setCvImportOpen(true)}
+            onGenerateAbout={handleGenerateAbout}
           />
         );
       case 'contacts':
@@ -155,6 +219,7 @@ export default function Builder() {
             updateProject={updateProject}
             removeProject={removeProject}
             onOpenGithubImport={() => setGithubOpen(true)}
+            onEnhanceProject={handleEnhanceProject}
           />
         );
       case 'template':
@@ -200,15 +265,15 @@ export default function Builder() {
             />
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <Button
               variant="secondary"
               onClick={() => setCvImportOpen(true)}
-              className="hidden sm:inline-flex text-xs px-2.5 py-1.5"
+              className="text-xs px-2.5 py-1.5"
               title="Upload a CV to extract your portfolio data"
             >
               <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
-              Import CV
+              <span>Upload CV</span>
             </Button>
 
             {/* Mobile View Toggle */}
@@ -317,6 +382,18 @@ export default function Builder() {
         open={cvImportOpen}
         onClose={() => setCvImportOpen(false)}
         applyImportedCv={applyImportedCv}
+      />
+
+      <AiReviewDialog
+        open={aiState.open}
+        title={aiState.title}
+        loading={aiState.loading}
+        error={aiState.error}
+        originalText={aiState.originalText}
+        initialSuggestion={aiState.suggestion}
+        maxLength={aiState.maxLength}
+        onAccept={(text) => applySuggestion(aiState.targetPath, text)}
+        onClose={() => setAiState((prev) => ({ ...prev, open: false }))}
       />
     </div>
   );

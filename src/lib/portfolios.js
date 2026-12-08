@@ -111,6 +111,68 @@ export async function createPortfolio(title = 'Untitled') {
   return data;
 }
 
+export async function createPortfolioWithData(imported) {
+  const base = emptyPortfolio();
+  const profile = imported?.profile || {};
+  const fullName = typeof profile.fullName === 'string' ? profile.fullName.trim().slice(0, 80) : '';
+  const title = fullName ? `${fullName} Portfolio`.slice(0, 80) : 'Untitled';
+
+  const nextData = {
+    ...base,
+    title,
+    profile: {
+      ...base.profile,
+      fullName,
+      jobTitle: typeof profile.jobTitle === 'string' ? profile.jobTitle.trim().slice(0, 80) : '',
+      bio: typeof profile.bio === 'string' ? profile.bio.trim().slice(0, 1000) : '',
+      email: typeof profile.email === 'string' ? profile.email.trim().slice(0, 254) : '',
+      github: typeof profile.github === 'string' ? profile.github.trim().slice(0, 300) : '',
+      linkedin: typeof profile.linkedin === 'string' ? profile.linkedin.trim().slice(0, 300) : '',
+    },
+    skills: Array.isArray(imported?.skills) ? imported.skills.slice(0, 30) : [],
+    projects: Array.isArray(imported?.projects)
+      ? imported.projects.slice(0, 20).map((p) => ({
+          name: (p?.name || 'Untitled Project').trim().slice(0, 80),
+          description: (p?.description || '').trim().slice(0, 500),
+          techStack: Array.isArray(p?.techStack) ? p.techStack.slice(0, 12) : [],
+          repoUrl: (p?.repoUrl || '').trim().slice(0, 300),
+          liveUrl: (p?.liveUrl || '').trim().slice(0, 300),
+        }))
+      : [],
+  };
+
+  if (!isSupabaseConfigured) {
+    const now = new Date().toISOString();
+    const row = {
+      id: generateLocalId(),
+      title,
+      template: nextData.template,
+      data: nextData,
+      is_published: false,
+      created_at: now,
+      updated_at: now,
+    };
+    const rows = readLocalPortfolios();
+    writeLocalPortfolios([row, ...rows]);
+    return row;
+  }
+
+  const { data, error } = await supabase
+    .from('portfolios')
+    .insert({
+      title,
+      template: nextData.template,
+      data: nextData,
+    })
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error('Failed to create portfolio: ' + error.message);
+  }
+  return data;
+}
+
 export async function getPortfolio(id) {
   if (!isSupabaseConfigured) {
     const found = readLocalPortfolios().find((p) => p.id === id);

@@ -2,28 +2,35 @@ import Input from '../components/Input';
 import Textarea from '../components/Textarea';
 import Label from '../components/Label';
 import Button from '../components/Button';
-import { FileUp } from 'lucide-react';
+import { FileUp, Sparkles } from 'lucide-react';
 
 const MAX_NAME = 80;
 const MAX_BIO = 1000;
 
-export default function ProfileStep({ data, updateField, onOpenCvImport }) {
+export default function ProfileStep({ data, updateField, onOpenCvImport, onGenerateAbout }) {
   const profile = data?.profile || {};
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-serif font-semibold">Profile</h2>
-          <p className="text-sm text-muted mt-1">Start with your basic professional introduction.</p>
-        </div>
-        {onOpenCvImport && (
-          <Button variant="secondary" onClick={onOpenCvImport} className="text-xs shrink-0">
-            <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
-            Upload CV to auto-fill
-          </Button>
-        )}
+      <div>
+        <h2 className="text-xl font-serif font-semibold">Profile</h2>
+        <p className="text-sm text-muted mt-1">Start with your basic professional introduction.</p>
       </div>
+
+      {onOpenCvImport && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border border-brand/30 bg-brand/5 rounded-[4px]">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-ink">Have an existing CV?</p>
+            <p className="text-xs text-muted mt-0.5">
+              Upload your CV (PDF, DOCX, HTML, or TXT) to auto-fill your profile, contacts, skills, and projects.
+            </p>
+          </div>
+          <Button variant="primary" onClick={onOpenCvImport} className="text-xs shrink-0">
+            <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
+            Upload CV
+          </Button>
+        </div>
+      )}
 
       <div>
         <Label htmlFor="fullName">Full name</Label>
@@ -54,7 +61,19 @@ export default function ProfileStep({ data, updateField, onOpenCvImport }) {
       </div>
 
       <div>
-        <Label htmlFor="bio">About me</Label>
+        <div className="flex items-center justify-between gap-2 mb-1">
+          <Label htmlFor="bio" className="mb-0">About me</Label>
+          {onGenerateAbout && (
+            <Button
+              variant="secondary"
+              onClick={onGenerateAbout}
+              className="text-xs px-2.5 py-1 h-7"
+            >
+              <Sparkles className="h-3 w-3 text-brand" aria-hidden="true" />
+              Generate with AI
+            </Button>
+          )}
+        </div>
         <Textarea
           id="bio"
           value={profile.bio || ''}

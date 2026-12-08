@@ -4,7 +4,7 @@ import Textarea from '../components/Textarea';
 import Label from '../components/Label';
 import Button from '../components/Button';
 import ErrorMessage from '../components/ErrorMessage';
-import { Plus, Trash2, ChevronDown, ChevronUp, GitBranch } from 'lucide-react';
+import { Plus, Trash2, ChevronDown, ChevronUp, GitBranch, Sparkles } from 'lucide-react';
 
 const MAX_PROJECTS = 20;
 
@@ -14,6 +14,7 @@ export default function ProjectsStep({
   updateProject,
   removeProject,
   onOpenGithubImport,
+  onEnhanceProject,
 }) {
   const [expandedIndex, setExpandedIndex] = useState(projects.length > 0 ? 0 : null);
   const [urlErrors, setUrlErrors] = useState({});
@@ -126,7 +127,21 @@ export default function ProjectsStep({
                     </div>
 
                     <div>
-                      <Label htmlFor={`proj-desc-${i}`}>Description</Label>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <Label htmlFor={`proj-desc-${i}`} className="mb-0">Description</Label>
+                        {onEnhanceProject && (
+                          <Button
+                            variant="secondary"
+                            onClick={() => onEnhanceProject(i, proj)}
+                            disabled={!proj.description?.trim()}
+                            className="text-xs px-2.5 py-1 h-7"
+                            title={proj.description?.trim() ? 'Enhance description with AI' : 'Write a brief description first'}
+                          >
+                            <Sparkles className="h-3 w-3 text-brand" aria-hidden="true" />
+                            Improve with AI
+                          </Button>
+                        )}
+                      </div>
                       <Textarea
                         id={`proj-desc-${i}`}
                         value={proj.description || ''}
