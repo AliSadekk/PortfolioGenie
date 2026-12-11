@@ -39,9 +39,14 @@ Rules:
 - Return only the paragraph.`
 }
 
-async function generate(prompt: string) {
+async function generate(prompt: string, attempt = 1): Promise<string> {
   const key = Deno.env.get('AI_API_KEY')
   if (!key) throw new Error('AI_API_KEY is not set')
+
+  const finalPrompt =
+    attempt === 1
+      ? prompt
+      : `${prompt}\n\nReturn one complete paragraph that ends with a full stop. Do not stop mid-sentence.`
 
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${key}`,
@@ -49,8 +54,8 @@ async function generate(prompt: string) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: 400 },
+        contents: [{ parts: [{ text: finalPrompt }] }],
+        generationConfig: { maxOutputTokens: 800 },
       }),
     },
   )
@@ -58,9 +63,27 @@ async function generate(prompt: string) {
   if (!res.ok) throw new Error('Gemini returned ' + res.status + ': ' + (await res.text()).slice(0, 200))
 
   const data = await res.json()
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text
+  const candidate = data?.candidates?.[0]
+  const text = (candidate?.content?.parts ?? [])
+    .map((part: any) => part?.text ?? '')
+    .join('')
+    .trim()
+
+  const notTruncated = candidate?.finishReason !== 'MAX_TOKENS'
+  const endsCleanly = /[.!?]["')\]]?$/.test(text)
+
+  if ((!notTruncated || !endsCleanly) && attempt < 3) {
+    return generate(prompt, attempt + 1)
+  }
+
   if (!text) throw new Error('Gemini returned no text')
-  return text.trim()
+
+  if (!endsCleanly) {
+    const lastStop = Math.max(text.lastIndexOf('.'), text.lastIndexOf('!'), text.lastIndexOf('?'))
+    if (lastStop > 40) return text.slice(0, lastStop + 1)
+  }
+
+  return text
 }
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
