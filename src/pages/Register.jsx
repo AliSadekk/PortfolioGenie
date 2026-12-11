@@ -6,6 +6,7 @@ import Input from '../components/Input';
 import Label from '../components/Label';
 import ErrorMessage from '../components/ErrorMessage';
 import useAuth from '../hooks/useAuth';
+import PasswordInput from '../components/PasswordInput';
 
 export default function Register() {
   const navigate = useNavigate();
@@ -62,27 +63,25 @@ export default function Register() {
             </div>
             <div>
               <Label htmlFor="register-password">Password</Label>
-              <Input
-                id="register-password"
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                required
-                minLength={8}
-              />
+              <PasswordInput
+  id="register-password"
+  autoComplete="new-password"
+  value={password}
+  onChange={(event) => setPassword(event.target.value)}
+  required
+  minLength={8}
+/>
             </div>
             <div>
               <Label htmlFor="register-confirm">Confirm password</Label>
-              <Input
-                id="register-confirm"
-                type="password"
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                required
-                minLength={8}
-              />
+             <PasswordInput
+             id="register-confirm"
+             autoComplete="new-password"
+             value={confirmPassword}
+             onChange={(event) => setConfirmPassword(event.target.value)}
+             required
+             minLength={8}
+            />
             </div>
             <ErrorMessage>{error}</ErrorMessage>
             <Button type="submit" disabled={submitting} className="w-full justify-center">
