@@ -6,6 +6,7 @@ import Input from '../components/Input';
 import Label from '../components/Label';
 import ErrorMessage from '../components/ErrorMessage';
 import useAuth from '../hooks/useAuth';
+import PasswordInput from '../components/PasswordInput';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -57,15 +58,14 @@ export default function Login() {
             </div>
             <div>
               <Label htmlFor="login-password">Password</Label>
-              <Input
-                id="login-password"
-                type="password"
+              <PasswordInput
+               id="login-password"
                 autoComplete="current-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 required
                 minLength={8}
-              />
+                />
             </div>
             <ErrorMessage>{error}</ErrorMessage>
             <Button type="submit" disabled={submitting} className="w-full justify-center">
